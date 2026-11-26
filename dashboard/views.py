@@ -7,6 +7,7 @@ Syllabus alignment: Unit II — Views and URLs (Phase 4);
 expanded in Phase 5 (templates) and Phase 10 (dashboard charts).
 """
 
+from datetime import date
 from django.shortcuts import render
 from django.db.models import Count, Avg
 
@@ -59,6 +60,7 @@ def dashboard_view(request):
             .annotate(obs_count=Count('fare_observations'))
             .order_by('-obs_count')[:5]
         ),
+        'today_iso': date.today().isoformat(),
         'all_routes': (
             Route.objects.filter(is_active=True)
             .select_related('origin', 'destination')

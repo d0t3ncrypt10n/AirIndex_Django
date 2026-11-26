@@ -97,6 +97,15 @@ class FareFilterForm(forms.Form):
         choices=[('', 'All'), ('Economy', 'Economy'), ('Premium Economy', 'Premium Economy'),
                  ('Business', 'Business'), ('First', 'First')],
     )
+    sort = forms.ChoiceField(
+        required=False,
+        label='Sort by',
+        choices=[
+            ('', 'Latest collected'),
+            ('price_asc', 'Price: Low to High (Cheapest first)'),
+            ('price_desc', 'Price: High to Low (Most expensive first)'),
+        ],
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

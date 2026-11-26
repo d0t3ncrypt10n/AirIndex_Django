@@ -46,20 +46,24 @@
             </select>
         </div>
         <div class="search-field">
-            <label for="search-airline">Airline</label>
-            <input type="text" name="airline" id="search-airline" placeholder="e.g. IndiGo, Air India">
+            <label for="search-date">Travel Date</label>
+            <input type="date" name="date_from" id="search-date" value="{{ today_iso }}" onchange="document.getElementById('search-date-to').value = this.value;">
+            <input type="hidden" name="date_to" id="search-date-to" value="{{ today_iso }}">
         </div>
         <div class="search-field">
-            <label for="search-cabin">Cabin Class</label>
-            <select name="cabin_class" id="search-cabin">
-                <option value="">All Cabins</option>
-                <option value="Economy">Economy</option>
-                <option value="Premium Economy">Premium Economy</option>
-                <option value="Business">Business</option>
+            <label for="search-airline">Airline</label>
+            <input type="text" name="airline" id="search-airline" placeholder="All airlines (or e.g. IndiGo)">
+        </div>
+        <div class="search-field">
+            <label for="search-sort">Sort by</label>
+            <select name="sort" id="search-sort">
+                <option value="price_asc" selected>Cheapest first</option>
+                <option value="price_desc">Most expensive first</option>
+                <option value="">Latest collected</option>
             </select>
         </div>
         <div class="search-submit">
-            <button type="submit" class="btn">Search Fares</button>
+            <button type="submit" class="btn">Compare Fares</button>
         </div>
     </form>
 </div>

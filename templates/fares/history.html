@@ -29,14 +29,39 @@
         <label for="{{ filter_form.cabin_class.id_for_label }}">Cabin:</label>
         {{ filter_form.cabin_class }}
     </div>
-    <div class="filter-group filter-submit">
+    <div class="filter-group">
+        <label for="{{ filter_form.sort.id_for_label }}">Sort by:</label>
+        {{ filter_form.sort }}
+    </div>
+    <div class="filter-group filter-submit" style="flex-direction:row; align-items:flex-end; gap:0.5rem;">
         <button type="submit" class="btn">Filter</button>
-        <a href="{% url 'fares:fare-history' %}" class="btn btn-secondary" style="margin-left:0.5rem;">Reset</a>
+        <a href="{% url 'fares:fare-history' %}?date_from={{ today_iso }}&date_to={{ today_iso }}&sort=price_asc" class="btn btn-secondary">Today's Fares</a>
+        <a href="{% url 'fares:fare-history' %}" class="btn btn-secondary">Reset</a>
     </div>
     {% if user.is_authenticated %}
-        <a href="{% url 'fares:csv-import' %}" class="btn btn-primary" style="margin-left:1rem;">⬆ CSV Import</a>
+        <a href="{% url 'fares:csv-import' %}" class="btn btn-primary" style="margin-left:0.5rem;">⬆ CSV Import</a>
     {% endif %}
 </form>
+
+{% if comparison %}
+<div class="comparison-grid">
+    <div class="comp-card comp-cheap">
+        <span class="comp-label">Cheapest Fare</span>
+        <strong class="comp-price">₹{{ comparison.cheapest.price }}</strong>
+        <span class="comp-meta">{{ comparison.cheapest.airline }} · {{ comparison.cheapest.route }} ({{ comparison.cheapest.departure_date }})</span>
+    </div>
+    <div class="comp-card comp-expensive">
+        <span class="comp-label">Most Expensive</span>
+        <strong class="comp-price">₹{{ comparison.most_expensive.price }}</strong>
+        <span class="comp-meta">{{ comparison.most_expensive.airline }} · {{ comparison.most_expensive.route }} ({{ comparison.most_expensive.departure_date }})</span>
+    </div>
+    <div class="comp-card">
+        <span class="comp-label">Average Fare ({{ comparison.count }} results)</span>
+        <strong class="comp-price">₹{{ comparison.avg_price|floatformat:2 }}</strong>
+        <span class="comp-meta">Price spread: ₹{{ comparison.spread }}</span>
+    </div>
+</div>
+{% endif %}
 
 {% if filter_form.errors %}
 <div class="messages">
@@ -67,7 +92,16 @@
         <tr>
             <td>{{ obs.route.origin.iata_code }} → {{ obs.route.destination.iata_code }}</td>
             <td>{{ obs.airline }}</td>
-            <td>₹{{ obs.price }}</td>
+            <td>
+                <strong>₹{{ obs.price }}</strong>
+                {% if comparison and comparison.count > 1 %}
+                    {% if obs.pk == comparison.cheapest.pk %}
+                        <span class="badge badge-cheap">Cheapest</span>
+                    {% elif obs.pk == comparison.most_expensive.pk %}
+                        <span class="badge badge-exp">Most Expensive</span>
+                    {% endif %}
+                {% endif %}
+            </td>
             <td>{{ obs.departure_date }}</td>
             <td>{{ obs.cabin_class }}</td>
             <td>{{ obs.stops|default:"—" }}</td>
@@ -103,5 +137,15 @@
 .filter-submit { justify-content: flex-end; }
 .filter-submit .btn { margin-top: 1.85rem; }
 .empty { text-align: center; padding: 2rem; color: #64748b; }
+.comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.comp-card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 0.2rem; border-left: 4px solid #64748b; }
+.comp-cheap { border-left-color: #16a34a; }
+.comp-expensive { border-left-color: #dc2626; }
+.comp-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 600; }
+.comp-price { font-size: 1.4rem; color: #1e293b; }
+.comp-meta { font-size: 0.82rem; color: #475569; }
+.badge { display: inline-block; padding: 0.12rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; margin-left: 0.35rem; }
+.badge-cheap { background: #dcfce7; color: #166534; }
+.badge-exp { background: #fee2e2; color: #991b1b; }
 </style>
 {% endblock %}

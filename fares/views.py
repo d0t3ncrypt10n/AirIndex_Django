@@ -18,6 +18,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Avg
 from django.utils import timezone
 
 from airports.models import Route
@@ -74,10 +75,30 @@ def fare_history(request):
         if cabin_class:
             observations = observations.filter(cabin_class=cabin_class)
 
+        sort = form.cleaned_data.get('sort')
+        if sort == 'price_asc':
+            observations = observations.order_by('price', '-collected_at')
+        elif sort == 'price_desc':
+            observations = observations.order_by('-price', '-collected_at')
+
+    comparison = None
+    filtered_count = observations.count()
+    if filtered_count > 0:
+        cheapest = observations.order_by('price').first()
+        most_expensive = observations.order_by('-price').first()
+        avg_price = observations.aggregate(avg=Avg('price'))['avg']
+        comparison = {
+            'cheapest': cheapest,
+            'most_expensive': most_expensive,
+            'avg_price': avg_price,
+            'spread': most_expensive.price - cheapest.price,
+            'count': filtered_count,
+        }
+
     observations = observations[:200]
     has_filters = any(
         request.GET.get(k)
-        for k in ('route', 'airline', 'date_from', 'date_to', 'cabin_class')
+        for k in ('route', 'airline', 'date_from', 'date_to', 'cabin_class', 'sort')
     )
 
     context = {
@@ -85,6 +106,8 @@ def fare_history(request):
         'observations': observations,
         'filter_form': form,
         'has_filters': has_filters,
+        'comparison': comparison,
+        'today_iso': date.today().isoformat(),
         'total_observations': FareObservation.objects.count(),
         'routes': Route.objects.filter(is_active=True).order_by('origin__iata_code'),
     }
