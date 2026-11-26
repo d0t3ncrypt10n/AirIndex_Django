@@ -1,16 +1,33 @@
-<aside class="sidebar">
-    <h3>Quick Navigation</h3>
-    <ul>
-        <li><a href="/">Dashboard</a></li>
-        <li><a href="/airports/routes/">Routes</a></li>
-        <li><a href="/fares/history/">Fare History</a></li>
-        <li><a href="/analytics/">Analytics</a></li>
-    </ul>
+<aside class="sidebar" aria-label="Secondary navigation">
+    <div class="sidebar-section">
+        <h3>Explore</h3>
+        <ul>
+            <li><a href="{% url 'index' %}" {% if request.path == '/' %}class="active"{% endif %}>Dashboard Overview</a></li>
+            <li><a href="{% url 'airports:route-list' %}" {% if '/airports/' in request.path %}class="active"{% endif %}>Monitored Routes</a></li>
+            <li><a href="{% url 'fares:fare-history' %}" {% if '/fares/history' in request.path %}class="active"{% endif %}>Fare History &amp; Compare</a></li>
+            <li><a href="{% url 'dashboard:analytics' %}" {% if '/dashboard/analytics' in request.path %}class="active"{% endif %}>Price Index Analytics</a></li>
+            <li><a href="{% url 'dashboard:route-analysis' %}" {% if '/dashboard/route-analysis' in request.path %}class="active"{% endif %}>Route Analysis</a></li>
+            <li><a href="{% url 'dashboard:airline-comparison' %}" {% if '/dashboard/airline-comparison' in request.path %}class="active"{% endif %}>Airline Comparison</a></li>
+        </ul>
+    </div>
+
     {% if user.is_authenticated %}
-    <hr style="margin:1rem 0; border:none; border-top:1px solid #e2e8f0;">
-    <h3>Data Collection</h3>
-    <ul>
-        <li><a href="/fares/import/" class="btn" style="display:block; width:fit-content; padding:0.4rem 0.8rem; font-size:0.85rem;">CSV Import</a></li>
-    </ul>
+    <hr>
+    <div class="sidebar-section">
+        <h3>Manage Data</h3>
+        <ul>
+            <li><a href="{% url 'airports:route-add' %}">+ Add New Route</a></li>
+            <li><a href="{% url 'fares:csv-import' %}">Import Fares (CSV)</a></li>
+            {% if user.is_staff %}
+            <li><a href="/admin/">Django Admin</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% else %}
+    <hr>
+    <div class="sidebar-cta">
+        <p>Sign in to add routes, import CSV fares, and save route preferences.</p>
+        <a href="{% url 'accounts:login' %}" class="btn btn-sm">Sign In</a>
+    </div>
     {% endif %}
 </aside>
