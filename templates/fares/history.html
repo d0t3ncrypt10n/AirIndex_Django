@@ -79,8 +79,13 @@
 </table>
 {% else %}
 <div class="empty">
-    <p>No fare observations collected yet.</p>
-    <p>Begin collecting data in Phase 8, or import observations via <a href="{% url 'fares:csv-import' %}">CSV Import</a>.</p>
+    {% if has_filters %}
+        <p>No fare observations match your search filters.</p>
+        <p><a href="{% url 'fares:fare-history' %}" class="btn" style="margin-top:0.75rem;">Reset Filters &amp; Show All ({{ total_observations }})</a></p>
+    {% else %}
+        <p>No fare observations collected yet.</p>
+        <p>Import observations via <a href="{% url 'fares:csv-import' %}">CSV Import</a> or run <code>python manage.py collect_airfares</code>.</p>
+    {% endif %}
 </div>
 {% endif %}
 

@@ -75,11 +75,17 @@ def fare_history(request):
             observations = observations.filter(cabin_class=cabin_class)
 
     observations = observations[:200]
+    has_filters = any(
+        request.GET.get(k)
+        for k in ('route', 'airline', 'date_from', 'date_to', 'cabin_class')
+    )
 
     context = {
         'page_title': 'Fare History — AIRINDEX INDIA',
         'observations': observations,
         'filter_form': form,
+        'has_filters': has_filters,
+        'total_observations': FareObservation.objects.count(),
         'routes': Route.objects.filter(is_active=True).order_by('origin__iata_code'),
     }
     return render(request, 'fares/history.html', context)
