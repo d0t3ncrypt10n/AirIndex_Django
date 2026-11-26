@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Your Profile</h1>
+    <p class="subtitle">Account details and session preferences.</p>
+</div>
+
+<div class="profile-card">
+    <h2>Account Information</h2>
+    <table class="profile-table">
+        <tr><th>Username</th><td>{{ user_profile.username }}</td></tr>
+        <tr><th>Email</th><td>{{ user_profile.email }}</td></tr>
+        <tr><th>First name</th><td>{{ user_profile.first_name|default:"—" }}</td></tr>
+        <tr><th>Last name</th><td>{{ user_profile.last_name|default:"—" }}</td></tr>
+        <tr><th>Member since</th><td>{{ user_profile.date_joined|date:"Y-m-d" }}</td></tr>
+        <tr><th>Last login</th><td>{% if user_profile.last_login %}{{ user_profile.last_login|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td></tr>
+    </table>
+</div>
+
+<div class="profile-card" style="margin-top:1.5rem;">
+    <h2>Session Preferences</h2>
+    <table class="profile-table">
+        <tr><th>Last selected route</th><td>{{ last_route }}</td></tr>
+        <tr><th>Dashboard theme</th><td>{{ dashboard_theme }}</td></tr>
+    </table>
+    <form method="POST" action="{% url 'accounts:set-theme' %}" class="theme-form" style="margin-top:1rem;">
+        {% csrf_token %}
+        <label for="theme">Dashboard theme:</label>
+        <select name="theme" id="theme" onchange="this.form.submit()">
+            <option value="light" {% if dashboard_theme == 'light' %}selected{% endif %}>Light</option>
+            <option value="dark" {% if dashboard_theme == 'dark' %}selected{% endif %}>Dark</option>
+        </select>
+        <noscript><button type="submit" class="btn">Save theme</button></noscript>
+    </form>
+    <p class="help">Theme is stored in a cookie (non-sensitive preference). Last route is stored in your session.</p>
+</div>
+
+<p><a href="{% url 'dashboard:index' %}" class="btn-link">← Back to dashboard</a> ·
+   <a href="{% url 'accounts:logout' %}" class="btn-link">Logout</a></p>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+.profile-card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+.profile-card h2 { margin-top: 0; font-size: 1.1rem; color: #1e293b; margin-bottom: 1rem; }
+.profile-table { width: 100%; border-collapse: collapse; }
+.profile-table th, .profile-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.profile-table th { width: 30%; font-weight: 600; color: #475569; font-size: 0.85rem; }
+.theme-form { display: flex; gap: 0.5rem; align-items: center; }
+.theme-form label { font-size: 0.9rem; color: #475569; font-weight: 500; margin: 0; }
+.theme-form select { padding: 0.4rem 0.6rem; font-size: 0.9rem; border: 1px solid #d1d5db; border-radius: 6px; }
+.help { font-size: 0.78rem; color: #64748b; margin-top: 0.5rem; }
+</style>
+{% endblock %}

@@ -3,40 +3,94 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
-<div class="dashboard-container">
-    <h1>Airfare Intelligence Dashboard</h1>
-    <p>Welcome to AIRINDEX INDIA — a real-time airfare price index for Indian domestic routes.</p>
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">Real-time airfare price index for Indian domestic routes.</p>
+</div>
 
-    <div class="kpi-grid">
-        <div class="kpi-card">
-            <h3>Current Index</h3>
-            <p class="kpi-value">—</p>
-            <small>Will be populated in Phase 9</small>
-        </div>
-        <div class="kpi-card">
-            <h3>Monitored Routes</h3>
-            <p class="kpi-value">—</p>
-            <small>Will be populated in Phase 3</small>
-        </div>
-        <div class="kpi-card">
-            <h3>Total Observations</h3>
-            <p class="kpi-value">—</p>
-            <small>Will be populated in Phase 8</small>
-        </div>
-        <div class="kpi-card">
-            <h3>Last Collection</h3>
-            <p class="kpi-value">—</p>
-            <small>Will be populated in Phase 8</small>
-        </div>
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <h3>Current Index</h3>
+        <p class="kpi-value">{{ kpis.current_index }}</p>
+        <p class="kpi-change {{ kpis.index_change_direction }}">
+            {% if kpis.index_change is not None %}{% if kpis.index_change >= 0 %}+{% endif %}{{ kpis.index_change }}% vs previous{% else %}—{% endif %}
+        </p>
+        <small>Latest · {% if latest_index_date %}{{ latest_index_date|date:"Y-m-d" }}{% else %}—{% endif %}</small>
     </div>
-
-    <div class="project-info">
-        <h2>About This Project</h2>
-        <p>AIRINDEX INDIA collects airfare observations for selected Indian domestic routes,
-           validates and normalizes data, calculates route-wise and overall airfare price
-           indices, and presents historical trends through this dashboard.</p>
-        <p><strong>Note:</strong> This index is a supplementary academic measure for
-           INT253 coursework. It does not calculate or replace the official CPI.</p>
+    <div class="kpi-card">
+        <h3>Monitored Routes</h3>
+        <p class="kpi-value">{{ kpis.monitored_routes }}</p>
+        <small>{{ kpis.total_airports }} airports · active routes only</small>
+    </div>
+    <div class="kpi-card">
+        <h3>Total Observations</h3>
+        <p class="kpi-value">{{ kpis.total_observations }}</p>
+        <small>Fare records collected</small>
+    </div>
+    <div class="kpi-card">
+        <h3>Last Collection</h3>
+        <p class="kpi-value">{% if kpis.last_collection %}{{ kpis.last_collection|date:"Y-m-d H:i" }}{% else %}—{% endif %}</p>
+        <small>Run status: {{ kpis.last_run_status }}</small>
     </div>
 </div>
+
+<h2>Top Monitored Routes</h2>
+{% if recent_routes %}
+<table>
+    <thead>
+        <tr><th>Route</th><th>Status</th><th>Observations</th></tr>
+    </thead>
+    <tbody>
+        {% for route in recent_routes %}
+        <tr>
+            <td><a href="{% url 'airports:route-detail' route.pk %}">{{ route.origin.iata_code }} → {{ route.destination.iata_code }}</a></td>
+            <td><span class="badge {% if route.is_active %}badge-success{% else %}badge-secondary{% endif %}">{{ route.is_active|yesno:"Active,Inactive" }}</span></td>
+            <td>{{ route.obs_count }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty">
+    <p>No routes seeded yet. Run <code>python manage.py seed_airports</code> to populate sample data.</p>
+</div>
+{% endif %}
+
+<div class="project-info">
+    <h2>About This Project</h2>
+    <p>AIRINDEX INDIA collects airfare observations for selected Indian domestic routes,
+       validates and normalizes data, calculates route-wise and overall airfare price
+       indices, and presents historical trends through this dashboard.</p>
+    <p><strong>Note:</strong> This index is a supplementary academic measure for
+       INT253 coursework. It does not calculate or replace the official CPI.</p>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.75rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin: 2rem 0; }
+.kpi-card { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
+.kpi-card h3 { font-size: 0.85rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+.kpi-value { font-size: 2rem; font-weight: 700; color: #1e293b; }
+.kpi-card small { color: #94a3b8; font-size: 0.75rem; display: block; margin-top: 0.25rem; }
+.kpi-change { font-size: 0.9rem; font-weight: 600; margin-top: 0.25rem; }
+.kpi-change.up { color: #065f46; }
+.kpi-change.down { color: #dc2626; }
+h2 { font-size: 1.25rem; color: #1e293b; margin-top: 2rem; margin-bottom: 1rem; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+thead { background-color: #f8fafc; }
+th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+th { font-weight: 600; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+.badge-success { background: #d1fae5; color: #065f46; }
+.badge-secondary { background: #e2e8f0; color: #475569; }
+.empty { text-align: center; padding: 2rem; color: #64748b; }
+.project-info { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-top: 2rem; }
+.project-info h2 { margin-top: 0; }
+.project-info p { margin-bottom: 0.75rem; color: #475569; }
+code { background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.9rem; }
+</style>
 {% endblock %}

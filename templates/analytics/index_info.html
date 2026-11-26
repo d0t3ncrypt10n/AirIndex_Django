@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">Index base definitions and calculation methodology.</p>
+</div>
+
+<h2>Index Formula</h2>
+<div class="card">
+    <p><strong>I(t) = 100 × Σ [w(i) × P(i,t) / P(i,0)]</strong></p>
+    <ul>
+        <li><strong>I(t)</strong> — index value at time t</li>
+        <li><strong>P(i,t)</strong> — current comparable price for route i</li>
+        <li><strong>P(i,0)</strong> — base-period comparable price for route i</li>
+        <li><strong>w(i)</strong> — route weight (all active weights sum to 1)</li>
+    </ul>
+    <p class="help">Calculation engine implemented in Phase 9 (analytics/services/index_calculator.py).</p>
+</div>
+
+<h2>Index Bases</h2>
+{% if index_bases %}
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Methodology version</th>
+            <th>Base period start</th>
+            <th>Base period end</th>
+            <th>Created</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for base in index_bases %}
+        <tr>
+            <td>{{ base.name }}</td>
+            <td>{{ base.methodology_version }}</td>
+            <td>{{ base.base_period_start }}</td>
+            <td>{{ base.base_period_end }}</td>
+            <td>{{ base.created_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty">No index bases defined yet. Create one in Django Admin.</div>
+{% endif %}
+
+<p><a href="{% url 'analytics:index' %}" class="btn-link">← Back to analytics</a></p>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+.card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+.card p { margin-bottom: 0.5rem; }
+.empty { text-align: center; padding: 2rem; color: #64748b; }
+</style>
+{% endblock %}

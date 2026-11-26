@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">Compare monitored domestic routes by observation count and average fare.</p>
+</div>
+
+{% if routes %}
+<table>
+    <thead>
+        <tr>
+            <th>Route</th>
+            <th>Observations</th>
+            <th>Average Fare</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for route in routes %}
+        <tr>
+            <td><a href="{% url 'airports:route-detail' route.pk %}">{{ route.origin.iata_code }} → {{ route.destination.iata_code }}</a></td>
+            <td>{{ route.obs_count }}</td>
+            <td>{% if route.avg_fare %}₹{{ route.avg_fare|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td>
+                <span class="badge {% if route.is_active %}badge-success{% else %}badge-secondary{% endif %}">
+                    {% if route.is_active %}Active{% else %}Inactive{% endif %}
+                </span>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty">
+    <p>No monitored routes yet. Seed data with <code>python manage.py seed_airports</code>.</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+thead { background-color: #f8fafc; }
+th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+th { font-weight: 600; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+.badge-success { background: #d1fae5; color: #065f46; }
+.badge-secondary { background: #e2e8f0; color: #475569; }
+.empty { text-align: center; padding: 2rem; color: #64748b; }
+</style>
+{% endblock %}

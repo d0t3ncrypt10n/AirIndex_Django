@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">Import fare observations from a CSV file.</p>
+</div>
+
+<div class="card">
+    <form method="POST" action="{% url 'fares:csv-import' %}" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="messages">
+                {% for error in form.non_field_errors %}
+                    <div class="alert alert-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="form-field{% if form.csv_file.errors %} has-error{% endif %}">
+            <label for="{{ form.csv_file.id_for_label }}">CSV file <span class="required">*</span></label>
+            {{ form.csv_file }}
+            {% for error in form.csv_file.errors %}
+                <p class="help error">{{ error }}</p>
+            {% endfor %}
+        </div>
+        <div class="form-field{% if form.source.errors %} has-error{% endif %}">
+            <label for="{{ form.source.id_for_label }}">Data source</label>
+            {{ form.source }}
+            {% for error in form.source.errors %}
+                <p class="help error">{{ error }}</p>
+            {% endfor %}
+            <p class="help">Which source provided this data (used for traceability).</p>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn">Import CSV</button>
+            <a href="{% url 'fares:fare-history' %}" class="btn btn-secondary" style="margin-left:0.5rem;">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top:1.5rem;">
+    <h3>Expected CSV format</h3>
+    <pre>route_origin,route_destination,airline,price,currency,departure_date,cabin_class,stops
+DEL,BOM,IndiGo,4500.00,INR,2026-12-01,Economy,0
+BOM,DEL,Air India,5200.50,INR,2026-12-02,Economy,0</pre>
+    <p class="help">Route is matched by origin/destination IATA codes. Price must be positive. Currency defaults to INR.</p>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+.card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+.form-field { display: flex; flex-direction: column; margin-bottom: 1rem; }
+.form-field.has-error { margin-bottom: 1rem; }
+.form-field label { font-weight: 500; margin-bottom: 0.25rem; font-size: 0.9rem; }
+.required { color: #dc2626; }
+.form-field input, .form-field select { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; font-family: inherit; }
+.help { font-size: 0.78rem; color: #64748b; margin-top: 0.25rem; }
+.help.error { color: #dc2626; }
+.form-actions { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
+.has-error input, .has-error select { border-color: #dc2626; }
+pre { background: #f1f5f9; padding: 1rem; border-radius: 6px; font-size: 0.85rem; overflow-x: auto; }
+</style>
+{% endblock %}

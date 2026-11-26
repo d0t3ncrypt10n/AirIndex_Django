@@ -1,0 +1,17 @@
+"""
+Fares app cron configuration example.
+
+Schedule automatic fare collection runs using cron (Linux/macOS).
+
+Instructions:
+1. Open your crontab: crontab -e
+2. Add the following lines to run collection daily at 2am:
+   0 2 * * * cd /home/nexus/Documents/Django_Project/airindex-india && source venv/bin/activate && python manage.py collect_airfares >> logs/airindex.log 2>&1
+3. To run weekly at Sunday 3am:
+   0 3 * * 0 cd /home/nexus/Documents/Django_Project/airindex-india && source venv/bin/activate && python manage.py collect_airfares >> logs/airindex.log 2>&1
+4. Ensure PostgreSQL is running and the database connection details
+   in .env are correct before enabling the cron job.
+
+For Windows Task Scheduler, use a .bat script that activates the virtualenv
+and runs the same manage.py command.
+"""

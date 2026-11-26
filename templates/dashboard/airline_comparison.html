@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">Compare average fares across airlines operating on monitored routes.</p>
+</div>
+
+{% if airline_stats %}
+<table>
+    <thead>
+        <tr>
+            <th>Airline</th>
+            <th>Observations</th>
+            <th>Average Fare</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for stat in airline_stats %}
+        <tr>
+            <td>{{ stat.airline }}</td>
+            <td>{{ stat.obs_count }}</td>
+            <td>₹{{ stat.avg_fare|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty">
+    <p>No fare observations collected yet. Data collection begins in Phase 8.</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+thead { background-color: #f8fafc; }
+th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+th { font-weight: 600; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.empty { text-align: center; padding: 2rem; color: #64748b; }
+</style>
+{% endblock %}

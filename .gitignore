@@ -1,51 +1,54 @@
-# Python
+# AIRINDEX INDIA — .gitignore
+
+# Created by https://www.toptal.com/developers/gitignore/api/python,django
+# Edit at https://www.toptal.com/developers/gitignore?templates=python,django
+
+### Python ###
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
 
-# Virtual environment
+### Virtual environment ###
 venv/
+ENV/
 env/
-.venv/
+.venv
 
-# Django
+### Django ###
 *.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-
-# Environment variables
-.env
-
-# Static files (collected)
 staticfiles/
-static_collected/
-
-# Media uploads
+static/CACHE/
 media/
 
-# IDE
+### Local environment files ###
+.env
+.env.*.local
+
+### IDE ###
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# OS
+### OS ###
 .DS_Store
 Thumbs.db
-
-# Logs
-logs/
-*.log
-
-# Distribution
-dist/
-build/
-*.egg-info/
-
-# Coverage
-htmlcov/
-.coverage
-.coverage.*

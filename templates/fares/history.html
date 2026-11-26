@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">Browse collected airfare observations across monitored routes.</p>
+</div>
+
+<form method="GET" action="{% url 'fares:fare-history' %}" class="filter-form toolbar">
+    {% csrf_token %}
+    <div class="filter-group">
+        <label for="{{ filter_form.route.id_for_label }}">Route:</label>
+        {{ filter_form.route }}
+    </div>
+    <div class="filter-group">
+        <label for="{{ filter_form.airline.id_for_label }}">Airline:</label>
+        {{ filter_form.airline }}
+    </div>
+    <div class="filter-group">
+        <label for="{{ filter_form.date_from.id_for_label }}">From:</label>
+        {{ filter_form.date_from }}
+    </div>
+    <div class="filter-group">
+        <label for="{{ filter_form.date_to.id_for_label }}">To:</label>
+        {{ filter_form.date_to }}
+    </div>
+    <div class="filter-group">
+        <label for="{{ filter_form.cabin_class.id_for_label }}">Cabin:</label>
+        {{ filter_form.cabin_class }}
+    </div>
+    <div class="filter-group filter-submit">
+        <button type="submit" class="btn">Filter</button>
+        <a href="{% url 'fares:fare-history' %}" class="btn btn-secondary" style="margin-left:0.5rem;">Reset</a>
+    </div>
+    {% if user.is_authenticated %}
+        <a href="{% url 'fares:csv-import' %}" class="btn btn-primary" style="margin-left:1rem;">⬆ CSV Import</a>
+    {% endif %}
+</form>
+
+{% if filter_form.errors %}
+<div class="messages">
+    {% for field, errors in filter_form.errors.items %}
+        {% for error in errors %}
+            <div class="alert alert-error">{{ field|default:"Form" }}: {{ error }}</div>
+        {% endfor %}
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if observations %}
+<table>
+    <thead>
+        <tr>
+            <th>Route</th>
+            <th>Airline</th>
+            <th>Price</th>
+            <th>Departure</th>
+            <th>Cabin</th>
+            <th>Stops</th>
+            <th>Collected</th>
+            <th>Source</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for obs in observations %}
+        <tr>
+            <td>{{ obs.route.origin.iata_code }} → {{ obs.route.destination.iata_code }}</td>
+            <td>{{ obs.airline }}</td>
+            <td>₹{{ obs.price }}</td>
+            <td>{{ obs.departure_date }}</td>
+            <td>{{ obs.cabin_class }}</td>
+            <td>{{ obs.stops|default:"—" }}</td>
+            <td>{{ obs.collected_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ obs.source.name }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty">
+    <p>No fare observations collected yet.</p>
+    <p>Begin collecting data in Phase 8, or import observations via <a href="{% url 'fares:csv-import' %}">CSV Import</a>.</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+.toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.filter-group { display: flex; flex-direction: column; gap: 0.25rem; }
+.filter-group label { font-size: 0.85rem; color: #475569; font-weight: 500; }
+.filter-group input, .filter-group select { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+.filter-submit { justify-content: flex-end; }
+.filter-submit .btn { margin-top: 1.85rem; }
+.empty { text-align: center; padding: 2rem; color: #64748b; }
+</style>
+{% endblock %}

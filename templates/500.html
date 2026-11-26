@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error — AIRINDEX INDIA{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <h1>500</h1>
+    <p class="lead">Something went wrong on our end.</p>
+    <p>We've been notified. Please try again later or return to the <a href="{% url 'dashboard:index' %}">dashboard</a>.</p>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.error-page { text-align: center; padding: 4rem 1rem; max-width: 500px; margin: 0 auto; }
+.error-page h1 { font-size: 4rem; font-weight: 800; color: #dc2626; margin: 0; }
+.error-page .lead { font-size: 1.25rem; color: #64748b; margin: 1rem 0 1.5rem; }
+</style>
+{% endblock %}

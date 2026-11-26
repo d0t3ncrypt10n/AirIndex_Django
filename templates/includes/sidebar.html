@@ -1,0 +1,16 @@
+<aside class="sidebar">
+    <h3>Quick Navigation</h3>
+    <ul>
+        <li><a href="/">Dashboard</a></li>
+        <li><a href="/airports/routes/">Routes</a></li>
+        <li><a href="/fares/history/">Fare History</a></li>
+        <li><a href="/analytics/">Analytics</a></li>
+    </ul>
+    {% if user.is_authenticated %}
+    <hr style="margin:1rem 0; border:none; border-top:1px solid #e2e8f0;">
+    <h3>Data Collection</h3>
+    <ul>
+        <li><a href="/fares/import/" class="btn" style="display:block; width:fit-content; padding:0.4rem 0.8rem; font-size:0.85rem;">CSV Import</a></li>
+    </ul>
+    {% endif %}
+</aside>

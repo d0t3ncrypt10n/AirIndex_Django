@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">Aggregate and route-wise airfare price index values.</p>
+</div>
+
+{% if latest_index %}
+<div class="kpi-card" style="display:inline-block; margin-bottom:1.5rem;">
+    <h3>Current AIRINDEX</h3>
+    <p class="kpi-value">{{ latest_index.index_value }}</p>
+    <small>{{ latest_index.index_date }} · {{ latest_index.routes_included }} routes · {{ latest_index.total_observations }} observations</small>
+</div>
+{% else %}
+<div class="empty">
+    <p>No index values calculated yet. Index calculation begins in Phase 9.</p>
+</div>
+{% endif %}
+
+<h2>Recent Route Indices</h2>
+{% if route_indices %}
+<table>
+    <thead>
+        <tr>
+            <th>Route</th>
+            <th>Index Value</th>
+            <th>Avg Fare</th>
+            <th>Observations</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for ri in route_indices %}
+        <tr>
+            <td>{{ ri.route.origin.iata_code }} → {{ ri.route.destination.iata_code }}</td>
+            <td>{{ ri.index_value }}</td>
+            <td>{% if ri.avg_fare %}₹{{ ri.avg_fare }}{% else %}—{% endif %}</td>
+            <td>{{ ri.observation_count }}</td>
+            <td>{{ ri.index_date }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty">No route indices calculated yet.</div>
+{% endif %}
+
+<div class="api-hint">
+    <h3>JSON API endpoints</h3>
+    <ul>
+        <li><code>/analytics/api/index/</code> — aggregate index values</li>
+        <li><code>/analytics/api/routes/</code> — latest route indices</li>
+        <li><code>/analytics/api/trends/?route=1</code> — historical trend for a route</li>
+    </ul>
+    <p class="help">Consumed by the dashboard charts in Phase 10.</p>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+.kpi-card { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
+.kpi-value { font-size: 2rem; font-weight: 700; color: #1e293b; }
+.empty { text-align: center; padding: 2rem; color: #64748b; }
+.api-hint { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-top: 2rem; }
+.api-hint h3 { margin-top: 0; font-size: 1.1rem; color: #1e293b; }
+.api-hint ul { margin: 0.5rem 0 0.5rem 1.25rem; color: #475569; }
+.api-hint code { color: #2563eb; background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.9rem; }
+</style>
+{% endblock %}

@@ -284,6 +284,63 @@ th {
     letter-spacing: 0.5px;
 }
 
+/* --- Layout (sidebar + main) --- */
+.layout {
+    display: flex;
+    gap: 2rem;
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 2rem;
+    width: 100%;
+}
+
+.sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: #fff;
+    border-radius: 8px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    height: fit-content;
+}
+
+.sidebar h3 {
+    font-size: 1rem;
+    color: #1e293b;
+    margin-bottom: 0.75rem;
+}
+
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.sidebar li {
+    margin-bottom: 0.5rem;
+}
+
+.sidebar a {
+    color: #475569;
+    font-size: 0.9rem;
+}
+
+.sidebar a:hover {
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.sidebar hr {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 1rem 0;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+}
+
 /* --- Footer --- */
 footer {
     background-color: #1e293b;
@@ -319,6 +376,19 @@ footer small {
 
     main {
         padding: 0 1rem;
+    }
+
+    .layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        display: none;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding-left: 0;
     }
 }
 

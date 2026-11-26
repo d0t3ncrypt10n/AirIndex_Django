@@ -1,0 +1,24 @@
+{% load static %}
+<nav>
+    <div class="nav-brand">
+        <a href="{% url 'dashboard:index' %}">AIRINDEX INDIA</a>
+    </div>
+    <ul class="nav-links">
+        <li><a href="{% url 'dashboard:index' %}">Dashboard</a></li>
+        <li><a href="{% url 'airports:route-list' %}">Routes</a></li>
+        <li><a href="{% url 'fares:fare-history' %}">Fares</a></li>
+        <li><a href="{% url 'analytics:index' %}">Analytics</a></li>
+        {% if user.is_authenticated %}
+            <li><a href="{% url 'accounts:profile' %}">{{ user.username }}</a></li>
+            <li>
+                <form method="POST" action="{% url 'accounts:logout' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-link">Logout</button>
+                </form>
+            </li>
+        {% else %}
+            <li><a href="{% url 'accounts:login' %}">Login</a></li>
+            <li><a href="{% url 'accounts:register' %}">Register</a></li>
+        {% endif %}
+    </ul>
+</nav>

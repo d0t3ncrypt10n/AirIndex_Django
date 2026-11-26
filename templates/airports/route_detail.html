@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ page_title }}</h1>
+    <p class="subtitle">{{ route.origin.city }} ({{ route.origin.iata_code }}) → {{ route.destination.city }} ({{ route.destination.iata_code }})</p>
+</div>
+
+<div class="route-card">
+    <table>
+        <tr><th>Route</th><td><strong>{{ route.origin.iata_code }} → {{ route.destination.iata_code }}</strong></td></tr>
+        <tr><th>Origin</th><td>{{ route.origin.name }} — {{ route.origin.city }} ({{ route.origin.iata_code }})</td></tr>
+        <tr><th>Destination</th><td>{{ route.destination.name }} — {{ route.destination.city }} ({{ route.destination.iata_code }})</td></tr>
+        <tr><th>Weight (index)</th><td>{{ route.weight }}</td></tr>
+        <tr><th>Active</th><td>
+            <span class="badge {% if route.is_active %}badge-success{% else %}badge-secondary{% endif %}">
+                {% if route.is_active %}Yes — monitored{% else %}No{% endif %}
+            </span>
+        </td></tr>
+        <tr><th>Total observations</th><td>{{ route.fare_observations.count }}</td></tr>
+    </table>
+</div>
+
+{% if latest_observations %}
+<h2>Latest Fare Observations</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Airline</th>
+            <th>Price</th>
+            <th>Departure</th>
+            <th>Cabin</th>
+            <th>Stops</th>
+            <th>Collected</th>
+            <th>Source</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for obs in latest_observations %}
+        <tr>
+            <td>{{ obs.airline }}</td>
+            <td>₹{{ obs.price }}</td>
+            <td>{{ obs.departure_date }}</td>
+            <td>{{ obs.cabin_class }}</td>
+            <td>{{ obs.stops|default:"—" }}</td>
+            <td>{{ obs.collected_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ obs.source.name }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty">
+    <p>No fare observations collected for this route yet. Data collection begins in Phase 8.</p>
+</div>
+{% endif %}
+
+<p><a href="{% url 'airports:route-list' %}" class="btn-link">← Back to routes</a></p>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
+.subtitle { color: #64748b; font-size: 0.95rem; }
+.route-card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+.route-card table { width: 100%; border-collapse: collapse; }
+.route-card th, .route-card td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.route-card th { width: 30%; font-weight: 600; color: #475569; font-size: 0.85rem; }
+.badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+.badge-success { background: #d1fae5; color: #065f46; }
+.badge-secondary { background: #e2e8f0; color: #475569; }
+.empty { text-align: center; padding: 2rem; color: #64748b; }
+</style>
+{% endblock %}
