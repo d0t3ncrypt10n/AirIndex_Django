@@ -59,6 +59,11 @@ def dashboard_view(request):
             .annotate(obs_count=Count('fare_observations'))
             .order_by('-obs_count')[:5]
         ),
+        'all_routes': (
+            Route.objects.filter(is_active=True)
+            .select_related('origin', 'destination')
+            .order_by('origin__iata_code', 'destination__iata_code')
+        ),
     }
     return render(request, 'dashboard/index.html', context)
 

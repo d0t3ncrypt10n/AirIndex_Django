@@ -9,35 +9,39 @@
 </div>
 
 <div class="toolbar">
-    <form method="GET" action="{% url 'airports:route-list' %}" class="filter-form" style="display:inline-block; margin-right:1rem;">
-        <label for="origin">Origin:</label>
-        <select name="origin" id="origin" onchange="this.form.submit()">
-            <option value="">All</option>
-            {% for airport in airports %}
-                <option value="{{ airport.iata_code }}" {% if filters.origin|lower == airport.iata_code|lower %}selected{% endif %}>
-                    {{ airport.city }} ({{ airport.iata_code }})
-                </option>
-            {% endfor %}
-        </select>
-    </form>
-    <form method="GET" action="{% url 'airports:route-list' %}" class="filter-form" style="display:inline-block; margin-right:1rem;">
-        <label for="destination">Destination:</label>
-        <select name="destination" id="destination" onchange="this.form.submit()">
-            <option value="">All</option>
-            {% for airport in airports %}
-                <option value="{{ airport.iata_code }}" {% if filters.destination|lower == airport.iata_code|lower %}selected{% endif %}>
-                    {{ airport.city }} ({{ airport.iata_code }})
-                </option>
-            {% endfor %}
-        </select>
-    </form>
-    <form method="GET" action="{% url 'airports:route-list' %}" class="filter-form" style="display:inline-block;">
-        <label for="is_active">Status:</label>
-        <select name="is_active" id="is_active" onchange="this.form.submit()">
-            <option value="" {% if not filters.is_active %}selected{% endif %}>All</option>
-            <option value="1" {% if filters.is_active == "1" %}selected{% endif %}>Active only</option>
-            <option value="0" {% if filters.is_active == "0" %}selected{% endif %}>Inactive only</option>
-        </select>
+    <form method="GET" action="{% url 'airports:route-list' %}" class="filter-form" style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+        <div>
+            <label for="origin">Origin:</label>
+            <select name="origin" id="origin">
+                <option value="">All</option>
+                {% for airport in airports %}
+                    <option value="{{ airport.iata_code }}" {% if filters.origin|lower == airport.iata_code|lower %}selected{% endif %}>
+                        {{ airport.city }} ({{ airport.iata_code }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="destination">Destination:</label>
+            <select name="destination" id="destination">
+                <option value="">All</option>
+                {% for airport in airports %}
+                    <option value="{{ airport.iata_code }}" {% if filters.destination|lower == airport.iata_code|lower %}selected{% endif %}>
+                        {{ airport.city }} ({{ airport.iata_code }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="is_active">Status:</label>
+            <select name="is_active" id="is_active">
+                <option value="" {% if not filters.is_active %}selected{% endif %}>All</option>
+                <option value="1" {% if filters.is_active == "1" %}selected{% endif %}>Active only</option>
+                <option value="0" {% if filters.is_active == "0" %}selected{% endif %}>Inactive only</option>
+            </select>
+        </div>
+        <button type="submit" class="btn">Filter</button>
+        <a href="{% url 'airports:route-list' %}" class="btn btn-secondary">Reset</a>
     </form>
     {% if user.is_authenticated %}
         <a href="{% url 'airports:route-add' %}" class="btn">+ Add Route</a>

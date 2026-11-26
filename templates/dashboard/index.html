@@ -3,9 +3,65 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">Real-time airfare price index for Indian domestic routes.</p>
+<div class="welcome-banner">
+    {% if user.is_authenticated %}
+        <div class="welcome-text">
+            <h1>Welcome back, {{ user.username }}</h1>
+            <p class="subtitle">Search domestic airfares, inspect historical trends, or import new fare observations.</p>
+        </div>
+        <div class="welcome-actions">
+            <a href="{% url 'fares:fare-history' %}" class="btn">Search Fares</a>
+            <a href="{% url 'airports:route-add' %}" class="btn btn-secondary">+ Add Route</a>
+            <a href="{% url 'fares:csv-import' %}" class="btn btn-secondary">CSV Import</a>
+        </div>
+    {% else %}
+        <div class="welcome-text">
+            <h1>Welcome to AIRINDEX INDIA</h1>
+            <p class="subtitle">Real-time Indian domestic airfare price index &amp; historical fare tracker.</p>
+            <div class="flow-steps">
+                <span><strong>1.</strong> Register or Log in</span>
+                <span>→</span>
+                <span><strong>2.</strong> Search Routes &amp; Fares</span>
+                <span>→</span>
+                <span><strong>3.</strong> Track Price Index &amp; Trends</span>
+            </div>
+        </div>
+        <div class="welcome-actions">
+            <a href="{% url 'accounts:login' %}" class="btn">Log in</a>
+            <a href="{% url 'accounts:register' %}" class="btn btn-secondary">Register</a>
+        </div>
+    {% endif %}
+</div>
+
+<div class="quick-search-card">
+    <h2>Search Airfares</h2>
+    <form method="GET" action="{% url 'fares:fare-history' %}" class="quick-search-form">
+        <div class="search-field">
+            <label for="search-route">Route</label>
+            <select name="route" id="search-route">
+                <option value="">All Routes</option>
+                {% for r in all_routes %}
+                    <option value="{{ r.pk }}">{{ r.origin.city }} ({{ r.origin.iata_code }}) → {{ r.destination.city }} ({{ r.destination.iata_code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="search-field">
+            <label for="search-airline">Airline</label>
+            <input type="text" name="airline" id="search-airline" placeholder="e.g. IndiGo, Air India">
+        </div>
+        <div class="search-field">
+            <label for="search-cabin">Cabin Class</label>
+            <select name="cabin_class" id="search-cabin">
+                <option value="">All Cabins</option>
+                <option value="Economy">Economy</option>
+                <option value="Premium Economy">Premium Economy</option>
+                <option value="Business">Business</option>
+            </select>
+        </div>
+        <div class="search-submit">
+            <button type="submit" class="btn">Search Fares</button>
+        </div>
+    </form>
 </div>
 
 <div class="kpi-grid">
@@ -68,6 +124,17 @@
 
 {% block extra_css %}
 <style>
+.welcome-banner { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; border-left: 4px solid #2563eb; }
+.welcome-text h1 { font-size: 1.65rem; color: #1e293b; margin-bottom: 0.25rem; }
+.flow-steps { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem; font-size: 0.88rem; color: #475569; }
+.welcome-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.quick-search-card { background: #fff; border-radius: 8px; padding: 1.25rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+.quick-search-card h2 { margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; }
+.quick-search-form { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+.search-field { display: flex; flex-direction: column; flex: 1; min-width: 180px; }
+.search-field label { font-size: 0.85rem; color: #475569; font-weight: 500; margin-bottom: 0.25rem; }
+.search-field select, .search-field input { padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
+.search-submit { display: flex; align-items: flex-end; }
 .page-header { margin-bottom: 1.5rem; }
 .page-header h1 { font-size: 1.75rem; color: #1e293b; margin-bottom: 0.25rem; }
 .subtitle { color: #64748b; font-size: 0.95rem; }

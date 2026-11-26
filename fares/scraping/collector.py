@@ -11,12 +11,13 @@ Syllabus alignment: Project-specific (Phase 8 — Data Collection).
 import logging
 from datetime import timedelta
 from decimal import Decimal
+from typing import Optional
 from django.utils import timezone
 
 from airports.models import Route
-from .models import DataSource, ScrapeRun, FareObservation
-from .services import validator, normalizer, deduplicator
-from .scraping.adapters import BaseFareAdapter, MockFareAdapter
+from fares.models import DataSource, ScrapeRun, FareObservation
+from fares.services import validator, normalizer, deduplicator
+from fares.scraping.adapters import BaseFareAdapter, MockFareAdapter
 
 logger = logging.getLogger('fares')
 

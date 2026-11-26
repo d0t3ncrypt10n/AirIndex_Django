@@ -9,7 +9,8 @@ Syllabus alignment: Project-specific (Phase 9 — Index Calculation).
 from django.db.models import Avg, Count, Min, Max
 from django.utils import timezone
 
-from .models import FareObservation, AirfareIndex, RouteIndex
+from analytics.models import AirfareIndex, RouteIndex
+from fares.models import FareObservation
 from airports.models import Route
 
 
@@ -23,8 +24,6 @@ def route_price_summary(route=None, index_base=None):
     Returns a dict with keys:
         avg_fare, min_fare, max_fare, total_observations, date_range
     """
-    from .models import FareObservation
-
     if index_base:
         # Filter by base period dates — we'll use collected_at between
         # base_period_start and base_period_end from the IndexBase
@@ -71,8 +70,6 @@ def aggregate_fare_summary(index_base=None):
 
     If index_base is provided, filters by the base period.
     """
-    from .models import FareObservation
-
     obs = FareObservation.objects.all()
 
     if not obs.exists():

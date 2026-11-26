@@ -15,11 +15,12 @@ Where:
 Syllabus alignment: Project-specific (Phase 9 — Index Calculation).
 """
 
-from decimal import Decimal, DivisionInvalid
+from decimal import Decimal, InvalidOperation, DivisionByZero
 from django.db.models import Sum, F, DecimalField
 from django.db.models.functions import Coalesce
 
-from .models import AirfareIndex, RouteIndex, IndexBase, FareObservation
+from analytics.models import AirfareIndex, RouteIndex, IndexBase
+from fares.models import FareObservation
 from airports.models import Route
 
 
@@ -108,7 +109,7 @@ def calculate_index(index_base=None, recompute: bool = False):
         # We filter by collected_at <= base_end and take the latest.
         p0_obs = (
             route.fare_observations
-            .filter(collected_at__lte=base_end)
+            .filter(collected_at__date__lte=base_end)
             .order_by('-collected_at')
             .first()
         )
@@ -151,7 +152,7 @@ def calculate_index(index_base=None, recompute: bool = False):
             # price relative = pt / p0
             try:
                 ratio = pt / p0
-            except DivisionInvalid:
+            except (InvalidOperation, DivisionByZero):
                 ratio = Decimal('0')
             weighted_sum += w * ratio
         # if p0 == 0, we skip this route (cannot compute relative)
@@ -226,7 +227,7 @@ def calculate_index(index_base=None, recompute: bool = False):
     if prev_index and obj.index_value is not None and prev_index.index_value > 0:
         try:
             percentage_change = ((obj.index_value - prev_index.index_value) / prev_index.index_value) * Decimal('100')
-        except DivisionInvalid:
+        except (InvalidOperation, DivisionByZero):
             percentage_change = None
 
     # Update the obj with the percentage_change

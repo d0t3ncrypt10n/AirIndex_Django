@@ -13,7 +13,7 @@ import logging
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from .scraping.collector import collect_all_active
+from fares.scraping.collector import collect_all_active
 
 logger = logging.getLogger('fares.Command')
 
@@ -41,7 +41,7 @@ class Command(BaseCommand):
         for run in runs:
             status_msg = run.get_status_display() if hasattr(run, 'get_status_display') else run.status
             self.stdout.write(
-                f'Run #{run.pk} — {source.name}: {run.records_saved} saved, '
+                f'Run #{run.pk} — {run.source.name}: {run.records_saved} saved, '
                 f'{run.records_rejected} rejected — {status_msg}'
             )
         self.stdout.write(

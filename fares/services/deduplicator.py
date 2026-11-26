@@ -9,7 +9,7 @@ Syllabus alignment: Project-specific (Phase 8 — Data Collection).
 
 from django.db.models import Q
 
-from .models import FareObservation
+from fares.models import FareObservation
 
 
 class FareDeduplicator:

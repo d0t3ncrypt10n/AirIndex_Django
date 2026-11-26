@@ -9,7 +9,6 @@
 </div>
 
 <form method="GET" action="{% url 'fares:fare-history' %}" class="filter-form toolbar">
-    {% csrf_token %}
     <div class="filter-group">
         <label for="{{ filter_form.route.id_for_label }}">Route:</label>
         {{ filter_form.route }}

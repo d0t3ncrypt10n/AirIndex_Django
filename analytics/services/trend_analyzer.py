@@ -11,7 +11,8 @@ from datetime import timedelta
 from decimal import Decimal
 from django.utils import timezone
 
-from .models import AirfareIndex, RouteIndex
+from analytics.models import AirfareIndex, RouteIndex, IndexBase
+from fares.models import FareObservation
 
 
 def compute_trend_points(index_base=None, months: int = 6, points: int = None):
@@ -100,8 +101,6 @@ def compute_airline_analysis(index_base=None):
         {'airline': str, 'avg_fare': float, 'observation_count': int}
     sorted by observation_count descending.
     """
-    from .models import FareObservation
-
     qs = (
         FareObservation.objects
         .values('airline')
