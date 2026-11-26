@@ -24,7 +24,7 @@ AIRINDEX INDIA is a Django web application that:
 | Backend | Python + Django |
 | Frontend | HTML5, CSS3, Vanilla JavaScript |
 | Rendering | Django Templates |
-| Database | SQLite (dev) / PostgreSQL (prod) |
+| Database | PostgreSQL (via `psycopg`) |
 | Charts | Chart.js |
 | Scraping | Requests + BeautifulSoup4 |
 | Scheduling | Linux Cron + Django Management Commands |
@@ -55,15 +55,19 @@ pip install -r requirements.txt
 
 # 4. Configure environment
 cp .env.example .env
-# Edit .env with your SECRET_KEY
+# Edit .env with your SECRET_KEY and PostgreSQL credentials
 
-# 5. Run migrations
+# 5. Create PostgreSQL database and user (one-time setup)
+sudo -u postgres psql -c "CREATE USER airindex_user WITH PASSWORD 'airindex_dev_password';"
+sudo -u postgres psql -c "CREATE DATABASE airindex_india OWNER airindex_user;"
+
+# 6. Run migrations
 python manage.py migrate
 
-# 6. Create admin user
+# 7. Create admin user
 python manage.py createsuperuser
 
-# 7. Run development server
+# 8. Run development server
 python manage.py runserver
 ```
 
