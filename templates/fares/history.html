@@ -1,151 +1,232 @@
 {% extends "base.html" %}
+{% load static humanize %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">Browse collected airfare observations across monitored routes.</p>
-</div>
-
-<form method="GET" action="{% url 'fares:fare-history' %}" class="filter-form toolbar">
-    <div class="filter-group">
-        <label for="{{ filter_form.route.id_for_label }}">Route:</label>
-        {{ filter_form.route }}
-    </div>
-    <div class="filter-group">
-        <label for="{{ filter_form.airline.id_for_label }}">Airline:</label>
-        {{ filter_form.airline }}
-    </div>
-    <div class="filter-group">
-        <label for="{{ filter_form.date_from.id_for_label }}">From:</label>
-        {{ filter_form.date_from }}
-    </div>
-    <div class="filter-group">
-        <label for="{{ filter_form.date_to.id_for_label }}">To:</label>
-        {{ filter_form.date_to }}
-    </div>
-    <div class="filter-group">
-        <label for="{{ filter_form.cabin_class.id_for_label }}">Cabin:</label>
-        {{ filter_form.cabin_class }}
-    </div>
-    <div class="filter-group">
-        <label for="{{ filter_form.sort.id_for_label }}">Sort by:</label>
-        {{ filter_form.sort }}
-    </div>
-    <div class="filter-group filter-submit" style="flex-direction:row; align-items:flex-end; gap:0.5rem;">
-        <button type="submit" class="btn">Filter</button>
-        <a href="{% url 'fares:fare-history' %}?date_from={{ today_iso }}&date_to={{ today_iso }}&sort=price_asc" class="btn btn-secondary">Today's Fares</a>
-        <a href="{% url 'fares:fare-history' %}" class="btn btn-secondary">Reset</a>
-    </div>
-    {% if user.is_authenticated %}
-        <a href="{% url 'fares:csv-import' %}" class="btn btn-primary" style="margin-left:0.5rem;">⬆ CSV Import</a>
-    {% endif %}
-</form>
-
-{% if comparison %}
-<div class="comparison-grid">
-    <div class="comp-card comp-cheap">
-        <span class="comp-label">Cheapest Fare</span>
-        <strong class="comp-price">₹{{ comparison.cheapest.price }}</strong>
-        <span class="comp-meta">{{ comparison.cheapest.airline }} · {{ comparison.cheapest.route }} ({{ comparison.cheapest.departure_date }})</span>
-    </div>
-    <div class="comp-card comp-expensive">
-        <span class="comp-label">Most Expensive</span>
-        <strong class="comp-price">₹{{ comparison.most_expensive.price }}</strong>
-        <span class="comp-meta">{{ comparison.most_expensive.airline }} · {{ comparison.most_expensive.route }} ({{ comparison.most_expensive.departure_date }})</span>
-    </div>
-    <div class="comp-card">
-        <span class="comp-label">Average Fare ({{ comparison.count }} results)</span>
-        <strong class="comp-price">₹{{ comparison.avg_price|floatformat:2 }}</strong>
-        <span class="comp-meta">Price spread: ₹{{ comparison.spread }}</span>
-    </div>
-</div>
-{% endif %}
-
-{% if filter_form.errors %}
-<div class="messages">
-    {% for field, errors in filter_form.errors.items %}
-        {% for error in errors %}
-            <div class="alert alert-error">{{ field|default:"Form" }}: {{ error }}</div>
-        {% endfor %}
-    {% endfor %}
-</div>
-{% endif %}
-
-{% if observations %}
-<table>
-    <thead>
-        <tr>
-            <th>Route</th>
-            <th>Airline</th>
-            <th>Price</th>
-            <th>Departure</th>
-            <th>Cabin</th>
-            <th>Stops</th>
-            <th>Collected</th>
-            <th>Source</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for obs in observations %}
-        <tr>
-            <td>{{ obs.route.origin.iata_code }} → {{ obs.route.destination.iata_code }}</td>
-            <td>{{ obs.airline }}</td>
-            <td>
-                <strong>₹{{ obs.price }}</strong>
-                {% if comparison and comparison.count > 1 %}
-                    {% if obs.pk == comparison.cheapest.pk %}
-                        <span class="badge badge-cheap">Cheapest</span>
-                    {% elif obs.pk == comparison.most_expensive.pk %}
-                        <span class="badge badge-exp">Most Expensive</span>
-                    {% endif %}
-                {% endif %}
-            </td>
-            <td>{{ obs.departure_date }}</td>
-            <td>{{ obs.cabin_class }}</td>
-            <td>{{ obs.stops|default:"—" }}</td>
-            <td>{{ obs.collected_at|date:"Y-m-d H:i" }}</td>
-            <td>{{ obs.source.name }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">
-    {% if has_filters %}
-        <p>No fare observations match your search filters.</p>
-        <p><a href="{% url 'fares:fare-history' %}" class="btn" style="margin-top:0.75rem;">Reset Filters &amp; Show All ({{ total_observations }})</a></p>
-    {% else %}
-        <p>No fare observations collected yet.</p>
-        <p>Import observations via <a href="{% url 'fares:csv-import' %}">CSV Import</a> or run <code>python manage.py collect_airfares</code>.</p>
-    {% endif %}
-</div>
-{% endif %}
-
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">history</span>
+<span>Fare History</span>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
-.filter-group { display: flex; flex-direction: column; gap: 0.25rem; }
-.filter-group label { font-size: 0.85rem; color: #475569; font-weight: 500; }
-.filter-group input, .filter-group select { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
-.filter-submit { justify-content: flex-end; }
-.filter-submit .btn { margin-top: 1.85rem; }
-.empty { text-align: center; padding: 2rem; color: #64748b; }
-.comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-.comp-card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 0.2rem; border-left: 4px solid #64748b; }
-.comp-cheap { border-left-color: #16a34a; }
-.comp-expensive { border-left-color: #dc2626; }
-.comp-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 600; }
-.comp-price { font-size: 1.4rem; color: #1e293b; }
-.comp-meta { font-size: 0.82rem; color: #475569; }
-.badge { display: inline-block; padding: 0.12rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; margin-left: 0.35rem; }
-.badge-cheap { background: #dcfce7; color: #166534; }
-.badge-exp { background: #fee2e2; color: #991b1b; }
-</style>
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Browse collected airfare observations across monitored routes</p>
+{% endblock %}
+
+{% block topbar_actions %}
+{% if user.is_authenticated %}
+<a href="{% url 'fares:csv-import' %}" class="btn btn--primary">
+    <span class="material-symbols-outlined" aria-hidden="true">cloud_upload</span>
+    <span>CSV Import</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Filter Toolbar -->
+<section class="card mb-space-lg" aria-labelledby="filters-heading">
+    <div class="card__body p-space-md">
+        <form method="GET" action="{% url 'fares:fare-history' %}" class="flex flex-wrap items-end gap-space-md" aria-label="Fare history filters">
+            <div class="form-group flex-1 min-w-[180px]">
+                <label for="{{ filter_form.route.id_for_label }}" class="form-label">Route</label>
+                {{ filter_form.route }}
+                {% if filter_form.route.errors %}
+                {% for error in filter_form.route.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+            
+            <div class="form-group flex-1 min-w-[150px]">
+                <label for="{{ filter_form.airline.id_for_label }}" class="form-label">Airline</label>
+                {{ filter_form.airline }}
+                {% if filter_form.airline.errors %}
+                {% for error in filter_form.airline.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ filter_form.date_from.id_for_label }}" class="form-label">From</label>
+                {{ filter_form.date_from }}
+                {% if filter_form.date_from.errors %}
+                {% for error in filter_form.date_from.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ filter_form.date_to.id_for_label }}" class="form-label">To</label>
+                {{ filter_form.date_to }}
+                {% if filter_form.date_to.errors %}
+                {% for error in filter_form.date_to.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ filter_form.cabin_class.id_for_label }}" class="form-label">Cabin</label>
+                {{ filter_form.cabin_class }}
+                {% if filter_form.cabin_class.errors %}
+                {% for error in filter_form.cabin_class.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+            
+            <div class="form-group">
+                <label for="{{ filter_form.sort.id_for_label }}" class="form-label">Sort by</label>
+                {{ filter_form.sort }}
+                {% if filter_form.sort.errors %}
+                {% for error in filter_form.sort.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+            
+            <div class="form-group flex items-end gap-space-sm flex-wrap">
+                <button type="submit" class="btn btn--primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">filter_list</span>
+                    <span>Filter</span>
+                </button>
+                <a href="{% url 'fares:fare-history' %}?date_from={{ today_iso }}&date_to={{ today_iso }}&sort=price_asc" class="btn btn--secondary">
+                    <span class="material-symbols-outlined" aria-hidden="true">today</span>
+                    <span>Today's Fares</span>
+                </a>
+                <a href="{% url 'fares:fare-history' %}" class="btn btn--tertiary">
+                    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+                    <span>Reset</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Comparison Grid -->
+{% if comparison %}
+<section class="grid grid-cols-1 md:grid-cols-3 gap-space-md mb-space-lg" aria-labelledby="comparison-heading">
+    <header class="sr-only" id="comparison-heading">Fare Comparison Summary</header>
+    
+    <article class="card p-space-md flex flex-col gap-1 border-l-4" style="border-color: var(--on-tertiary-container);">
+        <span class="text-label-caps text-on-surface-variant">Cheapest Fare</span>
+        <strong class="text-metric-display text-primary">₹{{ comparison.cheapest.price }}</strong>
+        <span class="text-body-sm text-on-surface-variant">{{ comparison.cheapest.airline }} · {{ comparison.cheapest.route }} ({{ comparison.cheapest.departure_date }})</span>
+    </article>
+    
+    <article class="card p-space-md flex flex-col gap-1 border-l-4" style="border-color: var(--error);">
+        <span class="text-label-caps text-on-surface-variant">Most Expensive</span>
+        <strong class="text-metric-display text-error">₹{{ comparison.most_expensive.price }}</strong>
+        <span class="text-body-sm text-on-surface-variant">{{ comparison.most_expensive.airline }} · {{ comparison.most_expensive.route }} ({{ comparison.most_expensive.departure_date }})</span>
+    </article>
+    
+    <article class="card p-space-md flex flex-col gap-1 border-l-4" style="border-color: var(--secondary);">
+        <span class="text-label-caps text-on-surface-variant">Average Fare ({{ comparison.count }} results)</span>
+        <strong class="text-metric-display">₹{{ comparison.avg_price|floatformat:2 }}</strong>
+        <span class="text-body-sm text-on-surface-variant">Price spread: ₹{{ comparison.spread }}</span>
+    </article>
+</section>
+{% endif %}
+
+<!-- Form Errors -->
+{% if filter_form.errors %}
+<section class="card mb-space-lg" style="background: var(--error-container); color: var(--on-error-container);" role="alert">
+    <div class="card__body">
+        {% for field, errors in filter_form.errors.items %}
+        {% for error in errors %}
+        <div>{{ field|default:"Form" }}: {{ error }}</div>
+        {% endfor %}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Observations Table -->
+<section class="card" aria-labelledby="observations-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="observations-heading" class="card__heading">Fare Observations</h2>
+        </div>
+        <div class="card__actions">
+            <span class="text-data-mono-sm text-on-surface-variant">
+                {% if observations %}
+                Showing {{ observations|length }} of {{ total_observations|default:observations|length }} observations
+                {% else %}
+                No observations found
+                {% endif %}
+            </span>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        {% if observations %}
+        <div class="table-wrapper">
+            <table class="data-table" role="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Route</th>
+                        <th scope="col">Airline</th>
+                        <th scope="col" class="td--numeric">Price</th>
+                        <th scope="col">Departure</th>
+                        <th scope="col" class="td--center">Cabin</th>
+                        <th scope="col" class="td--center">Stops</th>
+                        <th scope="col" class="td--numeric">Collected</th>
+                        <th scope="col">Source</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for obs in observations %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'airports:route-detail' obs.route.pk %}" class="text-primary font-semibold hover:underline">
+                                {{ obs.route.origin.iata_code }} → {{ obs.route.destination.iata_code }}
+                            </a>
+                        </td>
+                        <td>{{ obs.airline }}</td>
+                        <td class="td--numeric">
+                            <strong>₹{{ obs.price }}</strong>
+                            {% if comparison and comparison.count > 1 %}
+                            {% if obs.pk == comparison.cheapest.pk %}
+                            <span class="badge badge--success ml-1">Cheapest</span>
+                            {% elif obs.pk == comparison.most_expensive.pk %}
+                            <span class="badge badge--error ml-1">Most Expensive</span>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>{{ obs.departure_date }}</td>
+                        <td class="td--center">{{ obs.cabin_class }}</td>
+                        <td class="td--center">{{ obs.stops|default:"—" }}</td>
+                        <td class="td--numeric text-data-mono-sm">{{ obs.collected_at|date:"Y-m-d H:i" }}</td>
+                        <td>{{ obs.source.name }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-space-xl text-center">
+            <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--outline);" aria-hidden="true">history</span>
+            <p class="text-body-md text-on-surface-variant mt-space-sm">
+                {% if has_filters %}
+                No fare observations match your search filters.
+                {% else %}
+                No fare observations collected yet.
+                {% endif %}
+            </p>
+            {% if has_filters %}
+            <a href="{% url 'fares:fare-history' %}" class="btn btn--primary mt-space-md inline-flex">
+                <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+                <span>Reset Filters & Show All ({{ total_observations }})</span>
+            </a>
+            {% else %}
+            <p class="text-body-sm text-on-surface-variant mt-space-sm">
+                Import observations via <a href="{% url 'fares:csv-import' %}" class="text-secondary">CSV Import</a> 
+                or run <code class="text-data-mono-sm" style="background: var(--surface-container); padding: 2px 6px; border-radius: var(--radius-sm);">python manage.py collect_airfares</code>.
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
 {% endblock %}

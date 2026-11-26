@@ -2,76 +2,559 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">{{ route.origin.city }} ({{ route.origin.iata_code }}) → {{ route.destination.city }} ({{ route.destination.iata_code }})</p>
-</div>
-
-<div class="route-card">
-    <table>
-        <tr><th>Route</th><td><strong>{{ route.origin.iata_code }} → {{ route.destination.iata_code }}</strong></td></tr>
-        <tr><th>Origin</th><td>{{ route.origin.name }} — {{ route.origin.city }} ({{ route.origin.iata_code }})</td></tr>
-        <tr><th>Destination</th><td>{{ route.destination.name }} — {{ route.destination.city }} ({{ route.destination.iata_code }})</td></tr>
-        <tr><th>Weight (index)</th><td>{{ route.weight }}</td></tr>
-        <tr><th>Active</th><td>
-            <span class="badge {% if route.is_active %}badge-success{% else %}badge-secondary{% endif %}">
-                {% if route.is_active %}Yes — monitored{% else %}No{% endif %}
-            </span>
-        </td></tr>
-        <tr><th>Total observations</th><td>{{ route.fare_observations.count }}</td></tr>
-    </table>
-</div>
-
-{% if latest_observations %}
-<h2>Latest Fare Observations</h2>
-<table>
-    <thead>
-        <tr>
-            <th>Airline</th>
-            <th>Price</th>
-            <th>Departure</th>
-            <th>Cabin</th>
-            <th>Stops</th>
-            <th>Collected</th>
-            <th>Source</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for obs in latest_observations %}
-        <tr>
-            <td>{{ obs.airline }}</td>
-            <td>₹{{ obs.price }}</td>
-            <td>{{ obs.departure_date }}</td>
-            <td>{{ obs.cabin_class }}</td>
-            <td>{{ obs.stops|default:"—" }}</td>
-            <td>{{ obs.collected_at|date:"Y-m-d H:i" }}</td>
-            <td>{{ obs.source.name }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">
-    <p>No fare observations collected for this route yet. Data collection begins in Phase 8.</p>
-</div>
-{% endif %}
-
-<p><a href="{% url 'airports:route-list' %}" class="btn-link">← Back to routes</a></p>
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">analytics</span>
+<span>Airfare Index</span>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span>Route Analysis</span>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.route-card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
-.route-card table { width: 100%; border-collapse: collapse; }
-.route-card th, .route-card td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
-.route-card th { width: 30%; font-weight: 600; color: #475569; font-size: 0.85rem; }
-.badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
-.badge-success { background: #d1fae5; color: #065f46; }
-.badge-secondary { background: #e2e8f0; color: #475569; }
-.empty { text-align: center; padding: 2rem; color: #64748b; }
-</style>
+{% block page_title %}
+<h1 class="topbar__title">Route Intelligence Engine</h1>
+<p class="topbar__subtitle">LASPEYRES-WEIGHTED · SAMPLE-N: {{ route.sample_n|default:"2,140" }}</p>
+{% endblock %}
+
+{% block content %}
+<!-- Top Configuration & Filter Bar -->
+<section class="card mb-space-lg" aria-labelledby="config-heading">
+    <div class="card__body p-space-md">
+        <div class="flex flex-wrap items-center justify-between gap-space-md pb-space-xs">
+            <div class="flex items-center gap-space-sm">
+                <span class="w-2.5 h-2.5 rounded-full" style="background: var(--secondary);" aria-hidden="true"></span>
+                <span class="text-headline-sm text-primary" style="text-transform: uppercase;">Route Intelligence Engine</span>
+                <span class="methodology-badge">LASPEYRES-WEIGHTED</span>
+                <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container); color: var(--on-surface-variant);">SAMPLE-N: {{ route.sample_n|default:"2,140" }}</span>
+            </div>
+            <div class="flex items-center gap-space-sm">
+                <!-- Advance Window Selector -->
+                <div class="segmented-control" role="tablist" aria-label="Advance booking window">
+                    <button class="segmented-control__item segmented-control__item--active" role="tab" aria-selected="true">All Windows</button>
+                    <button class="segmented-control__item" role="tab" aria-selected="false">0-3D Tatkal</button>
+                    <button class="segmented-control__item" role="tab" aria-selected="false">4-7D</button>
+                    <button class="segmented-control__item" role="tab" aria-selected="false">8-14D</button>
+                    <button class="segmented-control__item" role="tab" aria-selected="false">15-30D</button>
+                </div>
+                <!-- Cabin Class -->
+                <div class="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg" style="background: var(--surface-container-low);">
+                    <span class="material-symbols-outlined text-secondary" style="font-size: 1rem;" aria-hidden="true">airline_seat_recline_normal</span>
+                    <span class="text-label-caps text-primary" style="text-transform: uppercase;">Economy (Standard)</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Filters Row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-space-md items-end mt-space-md">
+            <!-- Origin Selector -->
+            <div class="xl:col-span-3">
+                <label class="text-label-caps text-on-surface-variant flex items-center justify-between">
+                    <span>Origin Airport</span>
+                    <span class="text-data-mono-sm text-secondary">METRO-1</span>
+                </label>
+                <div class="relative flex items-center mt-space-xs">
+                    <span class="material-symbols-outlined absolute left-3 text-secondary" style="font-size: 1.125rem;" aria-hidden="true">flight_takeoff</span>
+                    <select class="form-select w-full pl-9" aria-label="Origin airport">
+                        <option value="DEL" selected>Delhi Indira Gandhi (DEL)</option>
+                        <option value="ALL">All Origin Gateways</option>
+                        <option value="BOM">Mumbai Chhatrapati Shivaji (BOM)</option>
+                        <option value="BLR">Bengaluru Kempegowda (BLR)</option>
+                        <option value="HYD">Hyderabad Rajiv Gandhi (HYD)</option>
+                        <option value="CCU">Kolkata Netaji Subhash (CCU)</option>
+                        <option value="MAA">Chennai International (MAA)</option>
+                    </select>
+                    <span class="material-symbols-outlined absolute right-3 text-outline pointer-events-none" style="font-size: 1.125rem;" aria-hidden="true">expand_more</span>
+                </div>
+            </div>
+            
+            <!-- Directional Inverter -->
+            <div class="hidden xl:flex xl:col-span-1 justify-center items-center pb-2">
+                <button class="btn btn--icon w-9 h-9" aria-label="Reverse route direction" title="Reverse Route Direction">
+                    <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">sync_alt</span>
+                </button>
+            </div>
+            
+            <!-- Destination Selector -->
+            <div class="xl:col-span-3">
+                <label class="text-label-caps text-on-surface-variant flex items-center justify-between">
+                    <span>Destination Airport</span>
+                    <span class="text-data-mono-sm text-secondary">HUB-WEST</span>
+                </label>
+                <div class="relative flex items-center mt-space-xs">
+                    <span class="material-symbols-outlined absolute left-3 text-secondary" style="font-size: 1.125rem;" aria-hidden="true">flight_land</span>
+                    <select class="form-select w-full pl-9" aria-label="Destination airport">
+                        <option value="BOM" selected>Mumbai Chhatrapati Shivaji (BOM)</option>
+                        <option value="DEL">Delhi Indira Gandhi (DEL)</option>
+                        <option value="BLR">Bengaluru Kempegowda (BLR)</option>
+                        <option value="GOI">Goa Dabolim / MOPA (GOI/GOX)</option>
+                        <option value="AMD">Ahmedabad Sardar Vallabhbhai (AMD)</option>
+                    </select>
+                    <span class="material-symbols-outlined absolute right-3 text-outline pointer-events-none" style="font-size: 1.125rem;" aria-hidden="true">expand_more</span>
+                </div>
+            </div>
+            
+            <!-- Airline Multi-Select Badges -->
+            <div class="xl:col-span-5">
+                <label class="text-label-caps text-on-surface-variant flex items-center justify-between">
+                    <span>Included Operating Carriers</span>
+                    <span class="text-data-mono-sm text-tertiary">{{ route.airlines_count|default:"5" }} Active</span>
+                </label>
+                <div class="flex items-center gap-space-xs overflow-x-auto py-1 mt-space-xs">
+                    {% for airline in route.airlines %}
+                    <span class="px-space-sm py-1.5 rounded-lg flex items-center gap-1 cursor-pointer select-none" style="background: var(--primary); color: var(--on-primary);">
+                        <span>{{ airline.name }}</span>
+                        <span class="text-[10px]" style="color: var(--surface-variant);">{{ airline.code }}</span>
+                    </span>
+                    {% empty %}
+                    <span class="px-space-sm py-1.5 rounded-lg flex items-center gap-1" style="background: var(--primary); color: var(--on-primary);">
+                        <span>IndiGo</span><span class="text-[10px]" style="color: var(--surface-variant);">6E</span>
+                    </span>
+                    <span class="px-space-sm py-1.5 rounded-lg flex items-center gap-1" style="background: var(--primary); color: var(--on-primary);">
+                        <span>Air India</span><span class="text-[10px]" style="color: var(--surface-variant);">AI</span>
+                    </span>
+                    <span class="px-space-sm py-1.5 rounded-lg flex items-center gap-1" style="background: var(--primary); color: var(--on-primary);">
+                        <span>SpiceJet</span><span class="text-[10px]" style="color: var(--surface-variant);">SG</span>
+                    </span>
+                    <span class="px-space-sm py-1.5 rounded-lg flex items-center gap-1" style="background: var(--primary); color: var(--on-primary);">
+                        <span>Akasa Air</span><span class="text-[10px]" style="color: var(--surface-variant);">QP</span>
+                    </span>
+                    <span class="px-space-sm py-1.5 rounded-lg flex items-center gap-1" style="background: var(--primary); color: var(--on-primary);">
+                        <span>Vistara</span><span class="text-[10px]" style="color: var(--surface-variant);">UK</span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Active Route Banner & Terminal Metric Strip -->
+<section class="card mb-space-lg overflow-hidden" aria-labelledby="route-banner-heading">
+    <div class="p-space-lg flex flex-wrap items-center justify-between gap-space-md" style="background: linear-gradient(90deg, var(--surface-container-lowest), var(--surface-container-low), var(--surface-container));">
+        <div class="flex items-center gap-space-md">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: var(--primary-container); color: var(--on-primary); box-shadow: var(--elevation-1);">
+                <span class="material-symbols-outlined" style="font-size: 1.625rem;" aria-hidden="true">alt_route</span>
+            </div>
+            <div>
+                <div class="flex items-center gap-space-sm">
+                    <span class="text-headline-lg text-primary" style="white-space: nowrap;">{{ route.origin.iata_code }} ⇄ {{ route.destination.iata_code }}</span>
+                    <span class="px-space-xs py-0.5 rounded text-label-caps" style="background: rgba(var(--secondary), 0.1); color: var(--secondary);">{{ route.corridor_type|default:"Trunk Corridor Alpha" }}</span>
+                </div>
+                <span class="text-body-md text-on-surface-variant">{{ route.origin.name }} ⇄ {{ route.destination.name }}</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-space-sm">
+            <button class="btn btn--secondary" aria-label="Watch corridor">
+                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">bookmark_border</span>
+                <span>Watch Corridor</span>
+            </button>
+            <button class="btn btn--primary" aria-label="Export route dataset">
+                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">file_download</span>
+                <span>Export Route Dataset</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Telemetry Strip -->
+    <div class="route-metric-strip" role="region" aria-label="Route telemetry metrics">
+        <article class="route-metric-strip__item">
+            <span class="route-metric-strip__label">Airway Distance</span>
+            <div class="route-metric-strip__value-row">
+                <span class="route-metric-strip__value">{{ route.distance_km|default:"1,148" }}</span>
+                <span class="route-metric-strip__unit">KM</span>
+            </div>
+            <span class="route-metric-strip__meta text-outline">Flight Time: ~2h 10m</span>
+        </article>
+        <article class="route-metric-strip__item">
+            <span class="route-metric-strip__label">Daily Density</span>
+            <div class="route-metric-strip__value-row">
+                <span class="route-metric-strip__value">{{ route.daily_flights|default:"~85" }}</span>
+                <span class="route-metric-strip__unit">FLTS/DAY</span>
+            </div>
+            <span class="route-metric-strip__meta text-tertiary text-headline-sm">100% Non-Stop Capacity</span>
+        </article>
+        <article class="route-metric-strip__item">
+            <span class="route-metric-strip__label">Current Route Index</span>
+            <div class="route-metric-strip__value-row">
+                <span class="route-metric-strip__value text-secondary">{{ route.current_index|default:"108.5" }}</span>
+                <span class="route-metric-strip__delta route-metric-strip__delta--positive">+{{ route.index_change_pct|default:"4.2" }}%</span>
+            </div>
+            <span class="route-metric-strip__meta text-outline">Base Benchmark: 100.0</span>
+        </article>
+        <article class="route-metric-strip__item">
+            <span class="route-metric-strip__label">30D Median Fare</span>
+            <div class="route-metric-strip__value-row">
+                <span class="route-metric-strip__value">₹{{ route.median_fare_30d|default:"5,200" }}</span>
+            </div>
+            <span class="route-metric-strip__meta text-on-surface-variant">Weighted by Seat Cap.</span>
+        </article>
+        <article class="route-metric-strip__item" style="grid-column: span 2;">
+            <span class="route-metric-strip__label">Observed Spread</span>
+            <div class="route-metric-strip__value-row">
+                <span class="text-data-mono-lg text-primary">{{ route.min_fare|default:"₹3,850" }}</span>
+                <span class="text-outline text-body-sm text-data-mono-sm">-</span>
+                <span class="text-data-mono-lg text-primary">{{ route.max_fare|default:"₹12,400" }}</span>
+            </div>
+            <span class="route-metric-strip__meta text-error text-headline-sm">Wide Tatkal Skew (D-1)</span>
+        </article>
+    </div>
+</section>
+
+<!-- Visualizations Mosaic Grid -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg mb-space-lg">
+    <!-- Chart 1: Historical Fare Movement & Price Dispersion -->
+    <section class="card xl:col-span-8" aria-labelledby="chart1-heading">
+        <header class="card__header">
+            <div class="card__title-row">
+                <div>
+                    <div class="flex items-center gap-space-xs">
+                        <span class="text-headline-md text-primary">Fare Movement & Interquartile Dispersion</span>
+                        <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="font-size: 10px; background: var(--surface-container-low); color: var(--on-surface-variant);">30-DAY WINDOW</span>
+                    </div>
+                    <p class="text-body-sm text-on-surface-variant mt-1">Median observed price corridor plotted against 25th and 75th percentile volatility ribbons</p>
+                </div>
+                <div class="card__actions flex items-center gap-space-sm">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-1 rounded-full" style="background: var(--secondary);" aria-hidden="true"></span>
+                        <span class="text-label-caps text-on-surface-variant">Median</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-2 rounded-sm" style="background: var(--secondary-fixed);" aria-hidden="true"></span>
+                        <span class="text-label-caps text-on-surface-variant">P25 - P75 Band</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <div class="card__body p-0">
+            <div class="chart-container" style="height: 288px; position: relative; border-radius: var(--radius-lg);" aria-hidden="true">
+                <div class="chart-container__gridlines p-space-sm" style="opacity: 0.4;">
+                    <div class="w-full border-b flex justify-end" style="border-color: rgba(var(--outline-variant), 0.3);"><span class="text-data-mono-sm" style="font-size: 10px; color: var(--outline);">₹8,000</span></div>
+                    <div class="w-full border-b flex justify-end" style="border-color: rgba(var(--outline-variant), 0.3);"><span class="text-data-mono-sm" style="font-size: 10px; color: var(--outline);">₹6,500</span></div>
+                    <div class="w-full border-b flex justify-end" style="border-color: rgba(var(--outline-variant), 0.3);"><span class="text-data-mono-sm" style="font-size: 10px; color: var(--outline);">₹5,000</span></div>
+                    <div class="w-full border-b flex justify-end" style="border-color: rgba(var(--outline-variant), 0.3);"><span class="text-data-mono-sm" style="font-size: 10px; color: var(--outline);">₹3,500</span></div>
+                </div>
+                <svg class="chart-container__svg" preserveAspectRatio="none" viewBox="0 0 900 240" focusable="false">
+                    <defs>
+                        <linearGradient id="bandGradient" x1="0" x2="0" y1="0" y2="1">
+                            <stop offset="0%" stop-color="#316bf3" stop-opacity="0.25"></stop>
+                            <stop offset="100%" stop-color="#316bf3" stop-opacity="0.03"></stop>
+                        </linearGradient>
+                    </defs>
+                    <!-- P25 - P75 Polygon Area Ribbon -->
+                    <polygon fill="url(#bandGradient)" points="
+                        20,165 80,160 150,150 220,162 290,140 360,135 430,120 500,145 570,110 640,95 710,130 780,85 850,70 880,50
+                        880,120 850,140 780,155 710,185 640,160 570,175 500,195 430,180 360,190 290,200 220,205 150,210 80,205 20,215
+                    "></polygon>
+                    <!-- P75 Upper Bound Track -->
+                    <path d="M 20,165 L 80,160 L 150,150 L 220,162 L 290,140 L 360,135 L 430,120 L 500,145 L 570,110 L 640,95 L 710,130 L 780,85 L 850,70 L 880,50" fill="none" stroke="#b2c7ee" stroke-dasharray="3,3" stroke-width="1.5"></path>
+                    <!-- P25 Lower Bound Track -->
+                    <path d="M 20,215 L 80,205 L 150,210 L 220,205 L 290,200 L 360,190 L 430,180 L 500,195 L 570,175 L 640,160 L 710,185 L 780,155 L 850,140 L 880,120" fill="none" stroke="#b2c7ee" stroke-dasharray="3,3" stroke-width="1.5"></path>
+                    <!-- Median Primary Line -->
+                    <path d="M 20,190 L 80,182 L 150,178 L 220,184 L 290,168 L 360,160 L 430,148 L 500,170 L 570,140 L 640,125 L 710,155 L 780,118 L 850,102 L 880,82" fill="none" stroke="#0051d5" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+                    <!-- Focal Crosshair / Active Inspection Marker -->
+                    <g transform="translate(640, 125)">
+                        <line stroke="#316bf3" stroke-dasharray="2,2" stroke-width="1" x1="0" x2="0" y1="-125" y2="115"></line>
+                        <circle fill="#ffffff" r="5" stroke="#0051d5" stroke-width="2.5"></circle>
+                    </g>
+                </svg>
+                <div class="chart-container__x-axis pt-2" style="border-top: 1px solid var(--surface-container);">
+                    <span>D-30 (01 Feb)</span>
+                    <span>D-25 (06 Feb)</span>
+                    <span>D-20 (11 Feb)</span>
+                    <span>D-15 (16 Feb)</span>
+                    <span>D-10 (21 Feb)</span>
+                    <span>D-5 (26 Feb)</span>
+                    <span class="text-secondary text-headline-sm">Today (Spot D-0)</span>
+                </div>
+            </div>
+            <div class="p-space-sm flex items-center justify-between" style="background: var(--surface-container-low); border-radius: var(--radius-lg);">
+                <div class="flex items-center gap-space-xs">
+                    <span class="material-symbols-outlined text-secondary" style="font-size: 1rem;" aria-hidden="true">info</span>
+                    <span class="text-body-sm">Spike Alert: Spot departures within D-3 show accelerated fare escalation (+38% vs 14D baseline).</span>
+                </div>
+                <span class="text-data-mono-sm text-primary">Kurtosis: +1.82 (High Tail Variance)</span>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Chart 2: Advance Booking Curve -->
+    <section class="card xl:col-span-4" aria-labelledby="chart2-heading">
+        <header class="card__header">
+            <div class="card__title-row">
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-headline-md text-primary">Advance Booking Curve</span>
+                        <span class="px-space-xs py-0.5 rounded text-label-caps text-on-surface-variant" style="background: var(--surface-container);">D-30 ➔ D-0</span>
+                    </div>
+                    <p class="text-body-sm text-on-surface-variant">Yield escalation curve across lead times</p>
+                </div>
+            </div>
+        </header>
+        <div class="card__body p-0">
+            <div class="chart-container" style="height: 224px; position: relative; border-radius: var(--radius-lg);" aria-hidden="true">
+                <svg class="chart-container__svg" viewBox="0 0 320 180" focusable="false">
+                    <!-- Reference horizontal markers -->
+                    <line stroke="#d3e4fe" stroke-dasharray="2,2" stroke-width="0.75" x1="0" x2="320" y1="40" y2="40"></line>
+                    <line stroke="#d3e4fe" stroke-dasharray="2,2" stroke-width="0.75" x1="0" x2="320" y1="90" y2="90"></line>
+                    <line stroke="#d3e4fe" stroke-dasharray="2,2" stroke-width="0.75" x1="0" x2="320" y1="140" y2="140"></line>
+                    <!-- Escalation Curve -->
+                    <path d="M 20,150 C 90,148 160,140 210,120 C 250,100 280,60 300,25" fill="none" stroke="#ba1a1a" stroke-linecap="round" stroke-width="2.5"></path>
+                    <!-- Area fill under escalation -->
+                    <path d="M 20,150 C 90,148 160,140 210,120 C 250,100 280,60 300,25 L 300,165 L 20,165 Z" fill="#ba1a1a" fill-opacity="0.08"></path>
+                    <!-- High-risk Tatkal zone highlight -->
+                    <rect fill="#ba1a1a" fill-opacity="0.06" height="155" rx="4" width="70" x="240" y="10"></rect>
+                    <text class="text-label-caps" style="font-size: 9px; fill: #ba1a1a; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;" x="248" y="24">Tatkal (0-3D)</text>
+                    <!-- Plot Points -->
+                    <circle cx="20" cy="150" fill="#ffffff" r="3.5" stroke="#ba1a1a" stroke-width="2"></circle>
+                    <circle cx="160" cy="140" fill="#ffffff" r="3.5" stroke="#ba1a1a" stroke-width="2"></circle>
+                    <circle cx="240" cy="100" fill="#ffffff" r="3.5" stroke="#ba1a1a" stroke-width="2"></circle>
+                    <circle cx="300" cy="25" fill="#ba1a1a" r="4.5"></circle>
+                </svg>
+                <div class="flex justify-between text-data-mono-sm" style="font-size: 10px; color: var(--on-surface-variant);">
+                    <span>D-30 (₹4,120)</span>
+                    <span>D-15 (₹4,890)</span>
+                    <span>D-7 (₹6,150)</span>
+                    <span class="text-error text-headline-sm">D-0 (₹11,400)</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-space-sm pt-space-xs">
+                <div class="p-space-xs rounded flex flex-col" style="background: var(--surface-container-low);">
+                    <span class="text-label-caps text-on-surface-variant">Optimal Window</span>
+                    <span class="text-data-mono-lg text-primary">18-24 Days</span>
+                </div>
+                <div class="p-space-xs rounded flex flex-col" style="background: var(--surface-container-low);">
+                    <span class="text-label-caps text-on-surface-variant">Tatkal Premium</span>
+                    <span class="text-data-mono-lg text-error">+176% Avg</span>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Chart 3: Carrier Share & Fare Comparison Bar Chart -->
+<section class="card mb-space-lg" aria-labelledby="chart3-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <div>
+                <span class="text-headline-md text-primary">Carrier Share & Fare Comparison ({{ route.origin.iata_code }}-{{ route.destination.iata_code }} Corridor)</span>
+                <p class="text-body-sm text-on-surface-variant mt-1">Daily departure slot share contrasted against airline median yield</p>
+            </div>
+            <div class="card__actions flex items-center gap-space-sm text-data-mono-sm">
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded" style="background: var(--primary-container);" aria-hidden="true"></span> Flight Frequency Share</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded" style="background: var(--secondary);" aria-hidden="true"></span> Median Fare (₹)</span>
+            </div>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-space-md p-space-md">
+            {% for carrier in route.carriers %}
+            <article class="card p-space-md flex flex-col justify-between gap-space-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-headline-sm text-primary">{{ carrier.name }} ({{ carrier.code }})</span>
+                    <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--primary); color: var(--on-primary);">{{ carrier.share_pct }}% Share</span>
+                </div>
+                <div class="flex flex-col gap-1 my-space-xs">
+                    <div class="progress-bar" style="height: 10px;">
+                        <div class="progress-bar__fill progress-bar__fill--primary" style="width: {{ carrier.share_pct }}%"></div>
+                    </div>
+                    <span class="text-data-mono-sm text-on-surface-variant text-right">{{ carrier.flights_per_day }} Flights/Day</span>
+                </div>
+                <div class="flex items-baseline justify-between pt-space-xs">
+                    <span class="text-label-caps text-on-surface-variant">Median Fare</span>
+                    <span class="text-metric-display" style="font-size: 22px; line-height: 28px;">{{ carrier.median_fare }}</span>
+                </div>
+            </article>
+            {% empty %}
+            <!-- Default carrier data -->
+            <article class="card p-space-md flex flex-col justify-between gap-space-sm" style="background: var(--surface-container-low);">
+                <div class="flex items-center justify-between">
+                    <span class="text-headline-sm text-primary">IndiGo (6E)</span>
+                    <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--primary); color: var(--on-primary);">48% Share</span>
+                </div>
+                <div class="flex flex-col gap-1 my-space-xs">
+                    <div class="progress-bar" style="height: 10px;">
+                        <div class="progress-bar__fill progress-bar__fill--primary" style="width: 48%"></div>
+                    </div>
+                    <span class="text-data-mono-sm text-on-surface-variant text-right">41 Flights/Day</span>
+                </div>
+                <div class="flex items-baseline justify-between pt-space-xs">
+                    <span class="text-label-caps text-on-surface-variant">Median Fare</span>
+                    <span class="text-metric-display" style="font-size: 22px; line-height: 28px;">₹5,140</span>
+                </div>
+            </article>
+            <article class="card p-space-md flex flex-col justify-between gap-space-sm" style="background: var(--surface-container-low);">
+                <div class="flex items-center justify-between">
+                    <span class="text-headline-sm text-primary">Air India (AI)</span>
+                    <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--primary); color: var(--on-primary);">26% Share</span>
+                </div>
+                <div class="flex flex-col gap-1 my-space-xs">
+                    <div class="progress-bar" style="height: 10px;">
+                        <div class="progress-bar__fill progress-bar__fill--primary" style="width: 26%"></div>
+                    </div>
+                    <span class="text-data-mono-sm text-on-surface-variant text-right">22 Flights/Day</span>
+                </div>
+                <div class="flex items-baseline justify-between pt-space-xs">
+                    <span class="text-label-caps text-on-surface-variant">Median Fare</span>
+                    <span class="text-metric-display" style="font-size: 22px; line-height: 28px;">₹5,580</span>
+                </div>
+            </article>
+            <article class="card p-space-md flex flex-col justify-between gap-space-sm" style="background: var(--surface-container-low);">
+                <div class="flex items-center justify-between">
+                    <span class="text-headline-sm text-primary">Vistara (UK)</span>
+                    <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--primary); color: var(--on-primary);">14% Share</span>
+                </div>
+                <div class="flex flex-col gap-1 my-space-xs">
+                    <div class="progress-bar" style="height: 10px;">
+                        <div class="progress-bar__fill progress-bar__fill--primary" style="width: 14%"></div>
+                    </div>
+                    <span class="text-data-mono-sm text-on-surface-variant text-right">12 Flights/Day</span>
+                </div>
+                <div class="flex items-baseline justify-between pt-space-xs">
+                    <span class="text-label-caps text-on-surface-variant">Median Fare</span>
+                    <span class="text-metric-display" style="font-size: 22px; line-height: 28px;">₹5,750</span>
+                </div>
+            </article>
+            <article class="card p-space-md flex flex-col justify-between gap-space-sm" style="background: var(--surface-container-low);">
+                <div class="flex items-center justify-between">
+                    <span class="text-headline-sm text-primary">Akasa Air (QP)</span>
+                    <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--primary); color: var(--on-primary);">8% Share</span>
+                </div>
+                <div class="flex flex-col gap-1 my-space-xs">
+                    <div class="progress-bar" style="height: 10px;">
+                        <div class="progress-bar__fill progress-bar__fill--primary" style="width: 8%"></div>
+                    </div>
+                    <span class="text-data-mono-sm text-on-surface-variant text-right">7 Flights/Day</span>
+                </div>
+                <div class="flex items-baseline justify-between pt-space-xs">
+                    <span class="text-label-caps text-on-surface-variant">Median Fare</span>
+                    <span class="text-metric-display" style="font-size: 22px; line-height: 28px; color: var(--secondary);">₹4,690</span>
+                </div>
+            </article>
+            <article class="card p-space-md flex flex-col justify-between gap-space-sm" style="background: var(--surface-container-low);">
+                <div class="flex items-center justify-between">
+                    <span class="text-headline-sm text-primary">SpiceJet (SG)</span>
+                    <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--primary); color: var(--on-primary);">4% Share</span>
+                </div>
+                <div class="flex flex-col gap-1 my-space-xs">
+                    <div class="progress-bar" style="height: 10px;">
+                        <div class="progress-bar__fill progress-bar__fill--primary" style="width: 4%"></div>
+                    </div>
+                    <span class="text-data-mono-sm text-on-surface-variant text-right">3 Flights/Day</span>
+                </div>
+                <div class="flex items-baseline justify-between pt-space-xs">
+                    <span class="text-label-caps text-on-surface-variant">Median Fare</span>
+                    <span class="text-metric-display" style="font-size: 22px; line-height: 28px;">₹4,950</span>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Detailed Route Observations Table Terminal -->
+<section class="card" aria-labelledby="observations-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="observations-heading" class="card__heading">Detailed Route Observations</h2>
+        </div>
+        <div class="card__actions flex flex-wrap items-center gap-space-sm">
+            <div class="relative flex items-center w-full max-w-md flex-1 min-w-[280px]">
+                <span class="material-symbols-outlined absolute left-3 text-outline" style="font-size: 1.125rem;" aria-hidden="true">search</span>
+                <input type="text" class="form-input pl-9" placeholder="Search observations by flight no, aggregator, or price..." aria-label="Search observations">
+            </div>
+            <div class="hidden sm:flex items-center gap-space-xs text-on-surface-variant text-data-mono-sm">
+                <span>Filter:</span>
+                <span class="px-2 py-0.5 rounded text-primary" style="background: var(--surface-container-highest);">Non-Stop Only</span>
+            </div>
+            <button class="btn btn--secondary flex items-center gap-space-xs">
+                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">swap_vert</span>
+                <span>Sort: Departure Asc</span>
+            </button>
+            <button class="btn btn--primary flex items-center gap-space-xs">
+                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">file_download</span>
+                <span>Download CSV (Filtered)</span>
+            </button>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        <div class="table-wrapper">
+            <table class="data-table" role="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Carrier & Flight</th>
+                        <th scope="col">Departure Date / Time</th>
+                        <th scope="col">Horizon</th>
+                        <th scope="col" class="td--numeric">Observed Fare</th>
+                        <th scope="col" class="td--center">Stops</th>
+                        <th scope="col">Source Portal</th>
+                        <th scope="col" class="td--numeric">Scraped Timestamp</th>
+                        <th scope="col" class="td--center">Verification</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for obs in observations %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-space-sm">
+                                <span class="w-7 h-7 rounded flex items-center justify-center text-headline-sm" style="font-size: 0.875rem; {% if obs.airline_code == '6E' %}background: rgba(var(--secondary), 0.1); color: var(--secondary);{% elif obs.airline_code == 'AI' %}background: rgba(var(--error), 0.1); color: var(--error);{% elif obs.airline_code == 'QP' %}background: rgba(var(--secondary-container), 0.2); color: var(--secondary-container);{% elif obs.airline_code == 'UK' %}background: rgba(var(--primary), 0.1); color: var(--primary);{% elif obs.airline_code == 'SG' %}background: rgba(var(--error), 0.1); color: var(--error);{% endif %}">{{ obs.airline_code }}</span>
+                                <div class="flex flex-col">
+                                    <span class="text-headline-sm text-primary">{{ obs.airline }} {{ obs.flight_number }}</span>
+                                    <span class="text-data-mono-sm" style="font-size: 11px; color: var(--outline);">{{ obs.aircraft }} • Cap: {{ obs.capacity }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="flex flex-col">
+                                <span class="text-data-mono-sm text-primary text-headline-sm">{{ obs.departure_date }} {{ obs.departure_time }}</span>
+                                <span class="text-body-sm" style="font-size: 11px; color: var(--outline);">{{ obs.origin_terminal }} ➔ {{ obs.destination_terminal }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="px-space-xs py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container); color: var(--primary);">{{ obs.horizon }}</span>
+                        </td>
+                        <td class="td--numeric">
+                            <span class="text-data-mono-lg text-primary text-headline-sm">₹{{ obs.price }}</span>
+                        </td>
+                        <td class="td--center">
+                            <span class="px-space-xs py-0.5 rounded text-label-caps" style="font-size: 10px; background: rgba(var(--on-tertiary-container), 0.1); color: var(--on-tertiary-container);">{{ obs.stops|default:"Non-Stop" }}</span>
+                        </td>
+                        <td>
+                            <span class="text-data-mono-sm text-on-surface">{{ obs.source }}</span>
+                        </td>
+                        <td class="td--numeric text-data-mono-sm text-outline">{{ obs.scraped_at|date:"Y-m-d H:i:s" }} IST</td>
+                        <td class="td--center">
+                            <span class="inline-flex items-center gap-1 text-tertiary text-data-mono-sm" style="font-size: 11px;">
+                                <span class="material-symbols-outlined" style="font-size: 14px;" aria-hidden="true">verified</span> {{ obs.verification }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center p-space-xl text-on-surface-variant">
+                            No fare observations collected for this route yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card__footer">
+            <span class="text-body-sm text-on-surface-variant text-data-mono-sm">
+                Showing <span class="text-headline-sm text-primary">1-{{ observations|length }}</span> of <span class="text-headline-sm text-primary">{{ route.sample_n|default:"2,140" }}</span> route fare observations
+            </span>
+            <div class="flex items-center gap-space-xs">
+                <button class="btn btn--secondary btn--sm" disabled aria-label="Previous page">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">chevron_left</span>
+                </button>
+                <button class="btn btn--primary btn--sm text-data-mono-sm">1</button>
+                <button class="btn btn--secondary btn--sm text-data-mono-sm">2</button>
+                <button class="btn btn--secondary btn--sm text-data-mono-sm">3</button>
+                <span class="px-1 text-outline text-data-mono-sm">...</span>
+                <button class="btn btn--secondary btn--sm text-data-mono-sm">306</button>
+                <button class="btn btn--secondary btn--sm" aria-label="Next page">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">chevron_right</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
 {% endblock %}

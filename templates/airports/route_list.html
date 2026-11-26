@@ -2,108 +2,144 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">Monitor domestic airfare routes across Indian airports.</p>
-</div>
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">map</span>
+<span>Routes</span>
+{% endblock %}
 
-<div class="toolbar">
-    <form method="GET" action="{% url 'airports:route-list' %}" class="filter-form" style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
-        <div>
-            <label for="origin">Origin:</label>
-            <select name="origin" id="origin">
-                <option value="">All</option>
-                {% for airport in airports %}
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Monitor domestic airfare routes across Indian airports</p>
+{% endblock %}
+
+{% block topbar_actions %}
+{% if user.is_authenticated %}
+<a href="{% url 'airports:route-add' %}" class="btn btn--primary">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+    <span>Add Route</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Filter Toolbar -->
+<section class="card mb-space-lg" aria-labelledby="filters-heading">
+    <div class="card__body p-space-md">
+        <form method="GET" action="{% url 'airports:route-list' %}" class="flex flex-wrap items-end gap-space-md" aria-label="Route filters">
+            <div class="form-group flex-1 min-w-[180px]">
+                <label for="origin" class="form-label">Origin</label>
+                <select name="origin" id="origin" class="form-select" aria-label="Filter by origin airport">
+                    <option value="">All Origins</option>
+                    {% for airport in airports %}
                     <option value="{{ airport.iata_code }}" {% if filters.origin|lower == airport.iata_code|lower %}selected{% endif %}>
                         {{ airport.city }} ({{ airport.iata_code }})
                     </option>
-                {% endfor %}
-            </select>
-        </div>
-        <div>
-            <label for="destination">Destination:</label>
-            <select name="destination" id="destination">
-                <option value="">All</option>
-                {% for airport in airports %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group flex-1 min-w-[180px]">
+                <label for="destination" class="form-label">Destination</label>
+                <select name="destination" id="destination" class="form-select" aria-label="Filter by destination airport">
+                    <option value="">All Destinations</option>
+                    {% for airport in airports %}
                     <option value="{{ airport.iata_code }}" {% if filters.destination|lower == airport.iata_code|lower %}selected{% endif %}>
                         {{ airport.city }} ({{ airport.iata_code }})
                     </option>
-                {% endfor %}
-            </select>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="is_active" class="form-label">Status</label>
+                <select name="is_active" id="is_active" class="form-select" aria-label="Filter by route status">
+                    <option value="" {% if not filters.is_active %}selected{% endif %}>All</option>
+                    <option value="1" {% if filters.is_active == "1" %}selected{% endif %}>Active only</option>
+                    <option value="0" {% if filters.is_active == "0" %}selected{% endif %}>Inactive only</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn--primary w-full sm:w-auto">
+                    <span class="material-symbols-outlined" aria-hidden="true">filter_list</span>
+                    <span>Filter</span>
+                </button>
+            </div>
+            <div class="form-group">
+                <a href="{% url 'airports:route-list' %}" class="btn btn--secondary w-full sm:w-auto">
+                    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+                    <span>Reset</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Routes Table -->
+<section class="card" aria-labelledby="routes-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="routes-heading" class="card__heading">Monitored Routes</h2>
         </div>
-        <div>
-            <label for="is_active">Status:</label>
-            <select name="is_active" id="is_active">
-                <option value="" {% if not filters.is_active %}selected{% endif %}>All</option>
-                <option value="1" {% if filters.is_active == "1" %}selected{% endif %}>Active only</option>
-                <option value="0" {% if filters.is_active == "0" %}selected{% endif %}>Inactive only</option>
-            </select>
+        <div class="card__actions">
+            <span class="text-data-mono-sm text-on-surface-variant">{{ routes|length }} route{{ routes|pluralize }} displayed</span>
         </div>
-        <button type="submit" class="btn">Filter</button>
-        <a href="{% url 'airports:route-list' %}" class="btn btn-secondary">Reset</a>
-    </form>
-    {% if user.is_authenticated %}
-        <a href="{% url 'airports:route-add' %}" class="btn">+ Add Route</a>
-    {% endif %}
-</div>
+    </header>
+    <div class="card__body p-0">
+        {% if routes %}
+        <div class="table-wrapper">
+            <table class="data-table" role="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Route</th>
+                        <th scope="col">Origin</th>
+                        <th scope="col">Destination</th>
+                        <th scope="col" class="td--numeric">Weight</th>
+                        <th scope="col" class="td--center">Status</th>
+                        <th scope="col" class="td--numeric">Observations</th>
+                        <th scope="col" class="td--center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for route in routes %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'airports:route-detail' route.pk %}" class="text-primary font-semibold hover:underline">
+                                {{ route.origin.iata_code }} → {{ route.destination.iata_code }}
+                            </a>
+                        </td>
+                        <td>{{ route.origin.city }} ({{ route.origin.iata_code }})</td>
+                        <td>{{ route.destination.city }} ({{ route.destination.iata_code }})</td>
+                        <td class="td--numeric text-data-mono-sm">{{ route.weight }}</td>
+                        <td class="td--center">
+                            <span class="badge {% if route.is_active %}badge--success{% else %}badge--neutral{% endif %}">
+                                {% if route.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                        <td class="td--numeric text-data-mono-sm">{{ route.fare_observations.count }}</td>
+                        <td class="td--center">
+                            <a href="{% url 'airports:route-detail' route.pk %}" class="btn btn--tertiary btn--sm">
+                                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">visibility</span>
+                                <span>View</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-space-xl text-center">
+            <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--outline);" aria-hidden="true">map</span>
+            <p class="text-body-md text-on-surface-variant mt-space-sm">No routes in the database yet.</p>
+            {% if user.is_authenticated %}
+            <a href="{% url 'airports:route-add' %}" class="btn btn--primary mt-space-md inline-flex">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                <span>Add Your First Route</span>
+            </a>
+            {% else %}
+            <p class="text-body-sm text-on-surface-variant mt-space-sm">Run <code class="text-data-mono-sm" style="background: var(--surface-container); padding: 2px 6px; border-radius: var(--radius-sm);">python manage.py seed_airports</code> to populate sample data.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
 
-{% if routes %}
-<table>
-    <thead>
-        <tr>
-            <th>Route</th>
-            <th>Origin</th>
-            <th>Destination</th>
-            <th>Weight</th>
-            <th>Status</th>
-            <th>Observations</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for route in routes %}
-        <tr>
-            <td><strong>{{ route.origin.iata_code }} → {{ route.destination.iata_code }}</strong></td>
-            <td>{{ route.origin.city }} ({{ route.origin.iata_code }})</td>
-            <td>{{ route.destination.city }} ({{ route.destination.iata_code }})</td>
-            <td>{{ route.weight }}</td>
-            <td>
-                <span class="badge {% if route.is_active %}badge-success{% else %}badge-secondary{% endif %}">
-                    {% if route.is_active %}Active{% else %}Inactive{% endif %}
-                </span>
-            </td>
-            <td>{{ route.fare_observations.count }}</td>
-            <td><a href="{% url 'airports:route-detail' route.pk %}" class="btn-link">View</a></td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="7" class="empty">No routes found matching your filters.</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">
-    <p>No routes in the database yet. <a href="{% url 'airports:route-add' %}">Add your first route</a> or run <code>python manage.py seed_airports</code>.</p>
-</div>
-{% endif %}
-
-<p class="hint">{{ routes|length }} route{{ routes|pluralize }} displayed.</p>
-{% endblock %}
-
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
-.filter-form label { margin-right: 0.35rem; font-size: 0.85rem; color: #475569; }
-.filter-form select { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
-.badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
-.badge-success { background: #d1fae5; color: #065f46; }
-.badge-secondary { background: #e2e8f0; color: #475569; }
-.empty { text-align: center; padding: 2rem; color: #64748b; }
-.hint { margin-top: 1rem; color: #64748b; font-size: 0.85rem; }
-</style>
 {% endblock %}

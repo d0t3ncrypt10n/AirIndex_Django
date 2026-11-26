@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">compare_arrows</span>
+<span>Analytics</span>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span>Airline Comparison</span>
+{% endblock %}
+
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Compare airline performance across routes, fares, and market share</p>
+{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<section class="card mb-space-lg" aria-labelledby="comparison-filters-heading">
+    <div class="card__body p-space-md">
+        <form method="GET" action="{% url 'analytics:airline-comparison' %}" class="flex flex-wrap items-end gap-space-md" aria-label="Airline comparison filters">
+            <div class="form-group flex-1 min-w-[180px]">
+                <label for="route" class="form-label">Route</label>
+                <select name="route" id="route" class="form-select" aria-label="Select route">
+                    <option value="">All Routes</option>
+                    {% for route in routes %}
+                    <option value="{{ route.pk }}" {% if selected_route == route.pk %}selected{% endif %}>
+                        {{ route.origin.iata_code }} → {{ route.destination.iata_code }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group flex-1 min-w-[150px]">
+                <label for="period" class="form-label">Period</label>
+                <select name="period" id="period" class="form-select" aria-label="Select time period">
+                    <option value="30d" {% if period == '30d' %}selected{% endif %}>Last 30 Days</option>
+                    <option value="90d" {% if period == '90d' %}selected{% endif %}>Last 90 Days</option>
+                    <option value="180d" {% if period == '180d' %}selected{% endif %}>Last 180 Days</option>
+                    <option value="1y" {% if period == '1y' %}selected{% endif %}>Last Year</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="metric" class="form-label">Metric</label>
+                <select name="metric" id="metric" class="form-select" aria-label="Select comparison metric">
+                    <option value="avg_fare" {% if metric == 'avg_fare' %}selected{% endif %}>Average Fare</option>
+                    <option value="median_fare" {% if metric == 'median_fare' %}selected{% endif %}>Median Fare</option>
+                    <option value="frequency" {% if metric == 'frequency' %}selected{% endif %}>Flight Frequency</option>
+                    <option value="market_share" {% if metric == 'market_share' %}selected{% endif %}>Market Share</option>
+                </select>
+            </div>
+            
+            <div class="form-group flex items-end gap-space-sm flex-wrap">
+                <button type="submit" class="btn btn--primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">filter_list</span>
+                    <span>Apply</span>
+                </button>
+                <a href="{% url 'analytics:airline-comparison' %}" class="btn btn--tertiary">
+                    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+                    <span>Reset</span>
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Summary KPIs -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md mb-space-lg" aria-labelledby="summary-heading">
+    <header class="sr-only" id="summary-heading">Comparison Summary</header>
+    
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Airlines Compared</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">airlines</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">{{ airlines_count|default:"5" }}</span>
+        </div>
+        <div class="metric-card__meta">
+            <span>Active carriers on selected route</span>
+        </div>
+    </article>
+    
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Avg Fare Spread</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">compare_arrows</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">₹{{ fare_spread|default:"0"|intcomma }}</span>
+        </div>
+        <div class="metric-card__meta">
+            <span>Between cheapest & most expensive</span>
+        </div>
+    </article>
+    
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Total Daily Flights</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">flight</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">{{ total_flights|default:"0"|intcomma }}</span>
+        </div>
+        <div class="metric-card__meta">
+            <span>Across all carriers on route</span>
+        </div>
+    </article>
+    
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Data Freshness</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">schedule</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">{{ data_age|default:"< 1h" }}</span>
+        </div>
+        <div class="metric-card__meta">
+            <span class="freshness-indicator">
+                <span class="freshness-indicator__dot" aria-hidden="true"></span>
+                Live
+            </span>
+        </div>
+    </article>
+</section>
+
+<!-- Chart Section -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg mb-space-lg">
+    <!-- Chart: Fare Comparison -->
+    <section class="card lg:col-span-8" aria-labelledby="fare-chart-heading">
+        <header class="card__header">
+            <div class="card__title-row">
+                <div>
+                    <h2 id="fare-chart-heading" class="card__heading">Average Fare by Airline</h2>
+                    <p class="card__description">Route: {{ selected_route_display|default:"All Routes" }} · Period: {{ period_display|default:"Last 30 Days" }}</p>
+                </div>
+            </div>
+        </header>
+        <div class="card__body">
+            <div class="chart-container" style="height: 360px;">
+                <canvas id="airlineComparisonChart" aria-label="Airline fare comparison bar chart"></canvas>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Chart: Market Share -->
+    <section class="card lg:col-span-4" aria-labelledby="share-chart-heading">
+        <header class="card__header">
+            <div class="card__title-row">
+                <div>
+                    <h2 id="share-chart-heading" class="card__heading">Market Share</h2>
+                    <p class="card__description">Daily flight frequency distribution</p>
+                </div>
+            </div>
+        </header>
+        <div class="card__body">
+            <div class="chart-container" style="height: 360px;">
+                <canvas id="marketShareChart" aria-label="Market share doughnut chart"></canvas>
+            </div>
+        </div>
+    </section>
+</section>
+
+<!-- Detailed Comparison Table -->
+<section class="card" aria-labelledby="detail-table-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="detail-table-heading" class="card__heading">Detailed Airline Comparison</h2>
+        </div>
+        <div class="card__actions">
+            <button class="btn btn--secondary btn--sm" id="downloadComparisonBtn">
+                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">file_download</span>
+                <span>Download CSV</span>
+            </button>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        {% if airline_data %}
+        <div class="table-wrapper">
+            <table class="data-table" role="table" id="airlineComparisonTable">
+                <thead>
+                    <tr>
+                        <th scope="col">Airline</th>
+                        <th scope="col" class="td--center">IATA</th>
+                        <th scope="col" class="td--numeric">Avg Fare (₹)</th>
+                        <th scope="col" class="td--numeric">Median Fare (₹)</th>
+                        <th scope="col" class="td--numeric">Min Fare (₹)</th>
+                        <th scope="col" class="td--numeric">Max Fare (₹)</th>
+                        <th scope="col" class="td--numeric">Flights/Day</th>
+                        <th scope="col" class="td--numeric">Market Share</th>
+                        <th scope="col" class="td--numeric">Observations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for airline in airline_data %}
+                    <tr data-airline="{{ airline.code }}">
+                        <td>
+                            <div class="flex items-center gap-space-sm">
+                                <span class="w-7 h-7 rounded flex items-center justify-center text-headline-sm text-body-sm" style="font-size: 0.875rem; {% if airline.code == '6E' %}background: rgba(var(--secondary), 0.1); color: var(--secondary);{% elif airline.code == 'AI' %}background: rgba(var(--error), 0.1); color: var(--error);{% elif airline.code == 'QP' %}background: rgba(var(--secondary-container), 0.2); color: var(--secondary-container);{% elif airline.code == 'UK' %}background: rgba(var(--primary), 0.1); color: var(--primary);{% elif airline.code == 'SG' %}background: rgba(var(--error), 0.1); color: var(--error);{% endif %}">{{ airline.code }}</span>
+                                <span class="text-headline-sm text-primary">{{ airline.name }}</span>
+                            </div>
+                        </td>
+                        <td class="td--center text-data-mono-sm font-medium">{{ airline.code }}</td>
+                        <td class="td--numeric text-primary font-medium">₹{{ airline.avg_fare|intcomma }}</td>
+                        <td class="td--numeric text-primary">₹{{ airline.median_fare|intcomma }}</td>
+                        <td class="td--numeric text-tertiary">₹{{ airline.min_fare|intcomma }}</td>
+                        <td class="td--numeric text-error">₹{{ airline.max_fare|intcomma }}</td>
+                        <td class="td--numeric text-data-mono-sm">{{ airline.flights_per_day }}</td>
+                        <td class="td--numeric">
+                            <div class="progress-bar" style="width: 80px;">
+                                <div class="progress-bar__fill progress-bar__fill--primary" style="width: {{ airline.market_share }}%"></div>
+                            </div>
+                            <span class="text-data-mono-sm">{{ airline.market_share }}%</span>
+                        </td>
+                        <td class="td--numeric text-data-mono-sm">{{ airline.observations|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-space-xl text-center">
+            <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--outline);" aria-hidden="true">compare_arrows</span>
+            <p class="text-body-md text-on-surface-variant mt-space-sm">No airline comparison data available.</p>
+            <p class="text-body-sm text-on-surface-variant mt-space-xs">Select a route and period to compare airlines.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize charts if data is available
+    const fareCanvas = document.getElementById('airlineComparisonChart');
+    const shareCanvas = document.getElementById('marketShareChart');
+    
+    if (fareCanvas && window.CHART) {
+        const labels = JSON.parse(fareCanvas.dataset.labels || '[]');
+        const data = JSON.parse(fareCanvas.dataset.values || '[]');
+        window.CHART.initRouteAnalysisChart(fareCanvas, labels, data);
+    }
+    
+    if (shareCanvas && window.CHART) {
+        const labels = JSON.parse(shareCanvas.dataset.labels || '[]');
+        const data = JSON.parse(shareCanvas.dataset.values || '[]');
+        window.CHART.initAirlineComparisonChart(shareCanvas, labels, data);
+    }
+    
+    // Download CSV button
+    const downloadBtn = document.getElementById('downloadComparisonBtn');
+    if (downloadBtn) {
+        downloadBtn.addEventListener('click', () => {
+            const table = document.getElementById('airlineComparisonTable');
+            if (!table) return;
+            
+            let csv = [];
+            // Headers
+            const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
+            csv.push(headers.join(','));
+            
+            // Rows
+            table.querySelectorAll('tbody tr').forEach(row => {
+                if (row.style.display === 'none') return;
+                const cells = Array.from(row.querySelectorAll('td')).map(td => td.textContent.trim().replace(/₹|,/g, ''));
+                csv.push(cells.join(','));
+            });
+            
+            const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'airline-comparison.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+    }
+    
+    // Initialize table filters
+    if (window.AIRINDEX) {
+        window.AIRINDEX.createTableFilter(
+            document.getElementById('airlineComparisonTable'),
+            document.getElementById('airline-filter-form'),
+            { airline: 'airline' }
+        );
+    }
+});
+</script>
+{% endblock %}

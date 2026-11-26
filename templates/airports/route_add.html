@@ -2,76 +2,91 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">Add a new monitored domestic route.</p>
-</div>
-
-<form method="POST" action="{% url 'airports:route-add' %}" class="add-form" novalidate>
-    {% csrf_token %}
-    {% if form.non_field_errors %}
-        <div class="messages">
-            {% for error in form.non_field_errors %}
-                <div class="alert alert-error">{{ error }}</div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
-    <div class="form-grid">
-        <div class="form-field{% if form.origin.errors %} has-error{% endif %}">
-            <label for="{{ form.origin.id_for_label }}">Origin airport <span class="required">*</span></label>
-            {{ form.origin }}
-            {% for error in form.origin.errors %}
-                <p class="help error">{{ error }}</p>
-            {% endfor %}
-        </div>
-        <div class="form-field{% if form.destination.errors %} has-error{% endif %}">
-            <label for="{{ form.destination.id_for_label }}">Destination airport <span class="required">*</span></label>
-            {{ form.destination }}
-            {% for error in form.destination.errors %}
-                <p class="help error">{{ error }}</p>
-            {% endfor %}
-        </div>
-        <div class="form-field{% if form.weight.errors %} has-error{% endif %}">
-            <label for="{{ form.weight.id_for_label }}">Route weight (for index)</label>
-            {{ form.weight }}
-            {% for error in form.weight.errors %}
-                <p class="help error">{{ error }}</p>
-            {% endfor %}
-            <p class="help">Weight used in index calculation. Active route weights should sum to 1.</p>
-        </div>
-        <div class="form-field{% if form.is_active.errors %} has-error{% endif %}">
-            {{ form.is_active }}
-            <label for="{{ form.is_active.id_for_label }}">Active</label>
-            {% for error in form.is_active.errors %}
-                <p class="help error">{{ error }}</p>
-            {% endfor %}
-            <p class="help">Whether this route is actively monitored for fare collection.</p>
-        </div>
-    </div>
-    <div class="form-actions">
-        <button type="submit" class="btn">Create Route</button>
-        <a href="{% url 'airports:route-list' %}" class="btn btn-secondary" style="margin-left:0.5rem;">Cancel</a>
-    </div>
-</form>
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">map</span>
+<span>Routes</span>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span>Add Route</span>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-.form-field { display: flex; flex-direction: column; }
-.form-field.has-error { margin-bottom: 1rem; }
-.form-field label { font-weight: 500; margin-bottom: 0.25rem; font-size: 0.9rem; }
-.required { color: #dc2626; }
-.form-field input, .form-field select { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; font-family: inherit; }
-.form-field input:focus, .form-field select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
-.help { font-size: 0.78rem; color: #64748b; margin-top: 0.25rem; }
-.help.error { color: #dc2626; }
-.form-actions { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
-.has-error input, .has-error select { border-color: #dc2626; }
-</style>
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Add a new monitored domestic route</p>
+{% endblock %}
+
+{% block content %}
+<section class="card max-w-2xl" aria-labelledby="add-route-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="add-route-heading" class="card__heading">Create New Route</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        <form method="POST" action="{% url 'airports:route-add' %}" novalidate>
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+            <div class="mb-space-md p-space-md rounded-lg" style="background: var(--error-container); color: var(--on-error-container);" role="alert">
+                {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md mb-space-lg">
+                <div class="form-group">
+                    <label for="{{ form.origin.id_for_label }}" class="form-label">Origin Airport <span class="text-error" aria-hidden="true">*</span></label>
+                    {{ form.origin }}
+                    {% if form.origin.errors %}
+                    {% for error in form.origin.errors %}
+                    <p class="form-help form-help--error">{{ error }}</p>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.destination.id_for_label }}" class="form-label">Destination Airport <span class="text-error" aria-hidden="true">*</span></label>
+                    {{ form.destination }}
+                    {% if form.destination.errors %}
+                    {% for error in form.destination.errors %}
+                    <p class="form-help form-help--error">{{ error }}</p>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.weight.id_for_label }}" class="form-label">Route Weight (for index)</label>
+                    {{ form.weight }}
+                    {% if form.weight.errors %}
+                    {% for error in form.weight.errors %}
+                    <p class="form-help form-help--error">{{ error }}</p>
+                    {% endfor %}
+                    {% endif %}
+                    <p class="form-help">Weight used in index calculation. Active route weights should sum to 1.</p>
+                </div>
+                
+                <div class="form-group">
+                    <div class="form-check">
+                        {{ form.is_active }}
+                        <label for="{{ form.is_active.id_for_label }}" class="form-check-label">Active</label>
+                    </div>
+                    {% if form.is_active.errors %}
+                    {% for error in form.is_active.errors %}
+                    <p class="form-help form-help--error">{{ error }}</p>
+                    {% endfor %}
+                    {% endif %}
+                    <p class="form-help">Whether this route is actively monitored for fare collection.</p>
+                </div>
+            </div>
+            
+            <div class="card__footer">
+                <button type="submit" class="btn btn--primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">save</span>
+                    <span>Create Route</span>
+                </button>
+                <a href="{% url 'airports:route-list' %}" class="btn btn--secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
 {% endblock %}

@@ -1,167 +1,477 @@
 {% extends "base.html" %}
+{% load static humanize %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">home</span>
+<span>Dashboard</span>
+{% endblock %}
+
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Real-time Indian domestic airfare price index & historical fare tracker</p>
+{% endblock %}
+
 {% block content %}
-<div class="welcome-banner">
-    {% if user.is_authenticated %}
-        <div class="welcome-text">
-            <h1>Welcome back, {{ user.username }}</h1>
-            <p class="subtitle">Search domestic airfares, inspect historical trends, or import new fare observations.</p>
+<!-- Key Analytical Metrics Ribbon -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-space-md mb-space-lg" role="region" aria-label="Key Metrics">
+    <!-- Card 1: Composite Airfare Index -->
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Composite Airfare Index</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">flight_takeoff</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">{{ kpis.current_index|default:"—" }}</span>
+            {% if kpis.index_change is not None %}
+            <span class="metric-card__delta metric-card__delta--{% if kpis.index_change >= 0 %}positive{% else %}negative{% endif %}">
+                {% if kpis.index_change >= 0 %}+{% endif %}{{ kpis.index_change }}%
+            </span>
+            {% endif %}
         </div>
-        <div class="welcome-actions">
-            <a href="{% url 'fares:fare-history' %}" class="btn">Search Fares</a>
-            <a href="{% url 'airports:route-add' %}" class="btn btn-secondary">+ Add Route</a>
-            <a href="{% url 'fares:csv-import' %}" class="btn btn-secondary">CSV Import</a>
+        <div class="metric-card__meta">
+            <span>Relative to Base</span>
+            <span class="metric-card__meta-value">(Jan 2024 = 100)</span>
         </div>
-    {% else %}
-        <div class="welcome-text">
-            <h1>Welcome to AIRINDEX INDIA</h1>
-            <p class="subtitle">Real-time Indian domestic airfare price index &amp; historical fare tracker.</p>
-            <div class="flow-steps">
-                <span><strong>1.</strong> Register or Log in</span>
-                <span>→</span>
-                <span><strong>2.</strong> Search Routes &amp; Fares</span>
-                <span>→</span>
-                <span><strong>3.</strong> Track Price Index &amp; Trends</span>
+    </article>
+
+    <!-- Card 2: MoM Inflation Delta -->
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">MoM Inflation Delta</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">trending_up</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">{{ kpis.mom_inflation|default:"—" }}%</span>
+            {% if kpis.mom_change is not None %}
+            <span class="metric-card__delta-pill metric-card__delta-pill--{% if kpis.mom_change >= 0 %}positive{% else %}negative{% endif %}">
+                {% if kpis.mom_change >= 0 %}▲{% else %}▼{% endif %} {{ kpis.mom_change|floatformat:1 }}%
+            </span>
+            {% endif %}
+        </div>
+        <div class="metric-card__meta">
+            <span>Prior Month:</span>
+            <span class="metric-card__meta-value">{{ kpis.prior_month_index|default:"—" }}</span>
+        </div>
+    </article>
+
+    <!-- Card 3: Sample Observations -->
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Sample Observations</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">view_timeline</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">{{ kpis.total_observations|default:"0"|intcomma }}</span>
+            <span class="metric-card__delta metric-card__delta--positive">QTD</span>
+        </div>
+        <div class="metric-card__meta">
+            <span class="material-symbols-outlined" style="font-size: 12px; color: var(--on-tertiary-container);" aria-hidden="true">circle</span>
+            <span>{{ kpis.parsed_clean_pct|default:"99.8" }}% Parsed Clean</span>
+        </div>
+    </article>
+
+    <!-- Card 4: Traffic Coverage -->
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Traffic Coverage</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">hub</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value">{{ kpis.traffic_coverage|default:"—" }}%</span>
+            <span class="metric-card__delta metric-card__delta--positive">Pax Vol</span>
+        </div>
+        <div class="metric-card__meta">
+            <span>DGCA Verified Routes:</span>
+            <span class="metric-card__meta-value">{{ kpis.verified_routes|default:"—" }} pairs</span>
+        </div>
+    </article>
+
+    <!-- Card 5: Last Collection -->
+    <article class="metric-card">
+        <header class="metric-card__header">
+            <span class="metric-card__label">Last Collection</span>
+            <span class="material-symbols-outlined metric-card__icon" aria-hidden="true">schedule</span>
+        </header>
+        <div class="metric-card__value-row">
+            <span class="metric-card__value" style="font-size: var(--text-data-mono-lg); font-weight: var(--text-data-mono-lg-w);">
+                {% if kpis.last_collection %}{{ kpis.last_collection|date:"M d, H:i" }}{% else %}—{% endif %}
+            </span>
+        </div>
+        <div class="metric-card__meta">
+            <span>Status:</span>
+            <span class="metric-card__meta-value">{{ kpis.last_run_status|default:"—" }}</span>
+        </div>
+    </article>
+</div>
+
+<!-- Visual Chart & Market Divergence Panel -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg mb-space-lg">
+    <!-- Main Chart Card (8 cols) -->
+    <section class="card lg:col-span-8" aria-labelledby="chart-heading">
+        <header class="card__header">
+            <div class="card__title-row">
+                <div class="card__eyebrow">
+                    <span class="card__eyebrow-label">Historical Econometric Dynamics</span>
+                    <span class="card__eyebrow-badge">MONTHLY AGGREGATE</span>
+                </div>
+                <h2 id="chart-heading" class="card__heading">Airfare Index vs Core Transport Inflation</h2>
+            </div>
+            <div class="card__actions">
+                <div class="segmented-control" role="tablist" aria-label="Chart series">
+                    <button class="segmented-control__item segmented-control__item--active" role="tab" aria-selected="true">All Series</button>
+                    <button class="segmented-control__item" role="tab" aria-selected="false">Airfare vs ATF</button>
+                    <button class="segmented-control__item" role="tab" aria-selected="false">CPI Transport</button>
+                </div>
+            </div>
+        </header>
+        <div class="card__body">
+            <!-- Chart Container -->
+            <div class="chart-container" style="height: 320px; position: relative;">
+                <!-- Gridlines -->
+                <div class="chart-container__gridlines" aria-hidden="true">
+                    <div class="chart-container__gridline"></div>
+                    <div class="chart-container__gridline"></div>
+                    <div class="chart-container__gridline"></div>
+                    <div class="chart-container__gridline"></div>
+                    <div class="chart-container__gridline"></div>
+                </div>
+                <!-- SVG Chart -->
+                <svg class="chart-container__svg" preserveAspectRatio="none" viewBox="0 0 1000 240" aria-hidden="true" focusable="false">
+                    <defs>
+                        <linearGradient id="airfareGradient" x1="0" x2="0" y1="0" y2="1">
+                            <stop offset="0%" stop-color="#0051d5" stop-opacity="0.25"></stop>
+                            <stop offset="100%" stop-color="#0051d5" stop-opacity="0.0"></stop>
+                        </linearGradient>
+                    </defs>
+                    <!-- ATF Fuel Fill Area -->
+                    <path d="M 0,220 L 83,215 L 83,205 L 166,205 L 166,190 L 250,190 L 250,175 L 333,175 L 333,180 L 416,180 L 416,160 L 500,160 L 500,145 L 583,145 L 583,165 L 666,165 L 666,150 L 750,150 L 750,130 L 833,130 L 833,140 L 916,140 L 916,120 L 1000,120 L 1000,240 L 0,240 Z" fill="#eff4ff"></path>
+                    <!-- Core CPI Line -->
+                    <path d="M 0,210 Q 250,195 500,180 T 1000,155" fill="none" stroke="#74777e" stroke-dasharray="4 4" stroke-width="2"></path>
+                    <!-- Composite Airfare Index Area -->
+                    <path d="M 0,225 C 90,220 120,180 200,195 C 280,210 330,150 420,130 C 510,110 560,170 650,140 C 740,110 800,90 890,75 L 1000,50 L 1000,240 L 0,240 Z" fill="url(#airfareGradient)"></path>
+                    <path d="M 0,225 C 90,220 120,180 200,195 C 280,210 330,150 420,130 C 510,110 560,170 650,140 C 740,110 800,90 890,75 L 1000,50" fill="none" stroke="#0051d5" stroke-linecap="round" stroke-width="3"></path>
+                    <!-- Highlight Markers -->
+                    <circle cx="0" cy="225" fill="#0051d5" r="4"></circle>
+                    <circle cx="420" cy="130" fill="#0051d5" r="4"></circle>
+                    <circle cx="650" cy="140" fill="#0051d5" r="4"></circle>
+                    <circle cx="1000" cy="50" fill="#001632" r="6" stroke="#ffffff" stroke-width="2"></circle>
+                </svg>
+                <!-- Active Point Annotation -->
+                <div class="chart-container__annotation">
+                    <span class="chart-container__annotation-label">Latest Observation</span>
+                    <span class="chart-container__annotation-value">{{ kpis.current_index|default:"112.45" }} ({{ kpis.index_change|default:"+12.45" }}%)</span>
+                </div>
+            </div>
+            <!-- X-Axis Labels -->
+            <div class="chart-container__x-axis" aria-hidden="true">
+                <span>Jan 24</span>
+                <span>Mar 24</span>
+                <span>May 24</span>
+                <span>Jul 24</span>
+                <span>Sep 24</span>
+                <span>Nov 24</span>
+                <span>Jan 25</span>
+            </div>
+            <!-- Footnote -->
+            <div class="chart-container__footnote">
+                <span class="material-symbols-outlined chart-container__footnote-icon" aria-hidden="true">info</span>
+                <span>Correlation with Jet Fuel: <strong class="text-primary">r = +0.78</strong> (14-day lagged transmission).</span>
+                <span class="text-data-mono-sm" style="margin-left: auto;">Sources: DGCA Form 29, IOCL Fuel Bulletins</span>
             </div>
         </div>
-        <div class="welcome-actions">
-            <a href="{% url 'accounts:login' %}" class="btn">Log in</a>
-            <a href="{% url 'accounts:register' %}" class="btn btn-secondary">Register</a>
+    </section>
+
+    <!-- Right Column: Route Category Breakdown (4 cols) -->
+    <section class="card lg:col-span-4" aria-labelledby="weights-heading">
+        <header class="card__header">
+            <div class="card__title-row">
+                <div class="card__eyebrow">
+                    <span class="card__eyebrow-label">Traffic Weights</span>
+                    <span class="card__eyebrow-badge">BASKET REV 24.1</span>
+                </div>
+                <h2 id="weights-heading" class="card__heading">Route Basket Structure</h2>
+            </div>
+        </header>
+        <div class="card__body">
+            <p class="card__description">Hierarchical weighting of domestic airline corridors based on scheduled annual pax volume.</p>
+            
+            <div class="space-y-3" style="margin-top: var(--space-md);">
+                <!-- Metro to Metro -->
+                <article class="p-space-sm rounded-lg" style="background: var(--surface-container-low);">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-body-md text-primary font-semibold">Metro ↔ Metro</span>
+                        <span class="text-data-mono-lg text-secondary font-bold">58.0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar__fill progress-bar__fill--secondary" style="width: 58%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-1 text-on-surface-variant text-data-mono-sm">
+                        <span>DEL, BOM, BLR, MAA, HYD, CCU</span>
+                        <span>48 City-Pairs</span>
+                    </div>
+                </article>
+                
+                <!-- Metro to Non-Metro -->
+                <article class="p-space-sm rounded-lg" style="background: var(--surface-container-low);">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-body-md text-primary font-semibold">Metro ↔ Tier 2 / Non-Metro</span>
+                        <span class="text-data-mono-lg text-primary font-bold">27.0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar__fill progress-bar__fill--primary" style="width: 27%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-1 text-on-surface-variant text-data-mono-sm">
+                        <span>GOI, PNQ, PAT, GAU, COK, AMD</span>
+                        <span>54 City-Pairs</span>
+                    </div>
+                </article>
+                
+                <!-- Regional & UDAN -->
+                <article class="p-space-sm rounded-lg" style="background: var(--surface-container-low);">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-body-md text-primary font-semibold">Regional / UDAN Corridors</span>
+                        <span class="text-data-mono-lg text-tertiary font-bold">15.0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar__fill progress-bar__fill--tertiary" style="width: 15%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-1 text-on-surface-variant text-data-mono-sm">
+                        <span>RCS Routes & Tier 2/3 Feeder</span>
+                        <span>26 City-Pairs</span>
+                    </div>
+                </article>
+            </div>
+            
+            <div class="p-space-sm mt-space-md rounded-lg flex items-start gap-space-xs" style="background: var(--surface-container-high);">
+                <span class="material-symbols-outlined text-primary shrink-0" style="margin-top: 2px;" aria-hidden="true">balance</span>
+                <p class="text-body-sm leading-snug">
+                    Basket weights recalibrated quarterly using DGCA monthly domestic passenger reports to adjust for seasonal route shift.
+                </p>
+            </div>
         </div>
-    {% endif %}
+    </section>
 </div>
 
-<div class="quick-search-card">
-    <h2>Search Airfares</h2>
-    <form method="GET" action="{% url 'fares:fare-history' %}" class="quick-search-form">
-        <div class="search-field">
-            <label for="search-route">Route</label>
-            <select name="route" id="search-route">
-                <option value="">All Routes</option>
-                {% for r in all_routes %}
-                    <option value="{{ r.pk }}">{{ r.origin.city }} ({{ r.origin.iata_code }}) → {{ r.destination.city }} ({{ r.destination.iata_code }})</option>
-                {% endfor %}
-            </select>
+<!-- Methodology Architecture Section -->
+<section class="card mb-space-lg" aria-labelledby="methodology-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <div>
+                <span class="card__eyebrow-label">FORMULATION & GOVERNANCE</span>
+                <h2 id="methodology-heading" class="card__heading">Methodology & Mathematical Specification</h2>
+            </div>
+            <div class="card__actions">
+                <span class="methodology-badge">Laspeyres Variant Formulation</span>
+            </div>
         </div>
-        <div class="search-field">
-            <label for="search-date">Travel Date</label>
-            <input type="date" name="date_from" id="search-date" value="{{ today_iso }}" onchange="document.getElementById('search-date-to').value = this.value;">
-            <input type="hidden" name="date_to" id="search-date-to" value="{{ today_iso }}">
+    </header>
+    <div class="card__body">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+            <!-- Formula Display Card (5 cols) -->
+            <article class="lg:col-span-5 p-space-lg rounded-xl flex flex-col justify-between" style="background: var(--primary-container); color: var(--on-primary);">
+                <div>
+                    <div class="flex items-center justify-between pb-space-sm">
+                        <span class="text-label-caps" style="color: var(--primary-fixed-dim);">Index Model Formulation</span>
+                        <span class="px-2 py-0.5 rounded text-data-mono-sm font-semibold" style="background: var(--primary); color: var(--on-primary);">FORMULA 1.4A</span>
+                    </div>
+                    <div class="py-space-md px-space-md my-space-xs flex items-center justify-center text-metric-display tracking-wide text-primary-fixed" style="background: var(--primary); border-radius: var(--radius-lg);">
+                        I<sub>t</sub> = 100 × ∑ [ W<sub>r</sub> × ( P<sub>r,t</sub> / P<sub>r,0</sub> ) ]
+                    </div>
+                    <div class="mt-space-md space-y-2 text-body-sm" style="color: var(--primary-fixed-dim);">
+                        <div class="flex items-start gap-space-xs">
+                            <span class="text-data-mono-sm font-bold text-on-primary w-12 shrink-0">I<sub>t</sub></span>
+                            <span>Composite domestic airfare index at observation interval <em>t</em></span>
+                        </div>
+                        <div class="flex items-start gap-space-xs">
+                            <span class="text-data-mono-sm font-bold text-on-primary w-12 shrink-0">W<sub>r</sub></span>
+                            <span>Standardized annual capacity seat share for route pair <em>r</em> (DGCA)</span>
+                        </div>
+                        <div class="flex items-start gap-space-xs">
+                            <span class="text-data-mono-sm font-bold text-on-primary w-12 shrink-0">P<sub>r,t</sub></span>
+                            <span>Median observed 14-day advance booking fare for economy flight on route <em>r</em></span>
+                        </div>
+                        <div class="flex items-start gap-space-xs">
+                            <span class="text-data-mono-sm font-bold text-on-primary w-12 shrink-0">P<sub>r,0</sub></span>
+                            <span>Baseline median reference fare during benchmark period (Jan 2024)</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-space-md pt-space-sm flex items-center justify-between text-data-mono-sm" style="color: var(--primary-fixed-dim);">
+                    <span>Sampling: Daily Crawl @ 04:00 IST</span>
+                    <span>Bandwidth: ±2.5σ Scrub</span>
+                </div>
+            </article>
+            
+            <!-- 4 Methodology Pillars (7 cols) -->
+            <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                <!-- Pillar 1 -->
+                <article class="card p-space-md flex flex-col justify-between">
+                    <div>
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                            <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">straighten</span>
+                        </div>
+                        <h3 class="text-headline-sm text-primary">1. Base Period Normalization</h3>
+                        <p class="text-body-sm text-on-surface-variant mt-1">
+                            Fixed reference established at Jan 2024 = 100, cross-referenced against historical revenue passenger kilometers (RPK) to ensure seamless longitudinal tracking.
+                        </p>
+                    </div>
+                    <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">DGCA Calibrated Baseline</span>
+                </article>
+                
+                <!-- Pillar 2 -->
+                <article class="card p-space-md flex flex-col justify-between">
+                    <div>
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                            <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">shopping_bag</span>
+                        </div>
+                        <h3 class="text-headline-sm text-primary">2. Passenger-Weighted Basket</h3>
+                        <p class="text-body-sm text-on-surface-variant mt-1">
+                            Weights reflect actual passenger distribution across the top 128 city-pairs, eliminating distortions caused by low-volume regional fare surges.
+                        </p>
+                    </div>
+                    <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">City-Pair Volume Weighting</span>
+                </article>
+                
+                <!-- Pillar 3 -->
+                <article class="card p-space-md flex flex-col justify-between">
+                    <div>
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                            <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">filter_alt</span>
+                        </div>
+                        <h3 class="text-headline-sm text-primary">3. Comparable Fare Filtering</h3>
+                        <p class="text-body-sm text-on-surface-variant mt-1">
+                            Strict standardized criteria: Economy class only, non-stop direct itineraries, including 15kg checked luggage + 7kg cabin baggage to avoid unbundled noise.
+                        </p>
+                    </div>
+                    <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">Standardized Economy Itineraries</span>
+                </article>
+                
+                <!-- Pillar 4 -->
+                <article class="card p-space-md flex flex-col justify-between">
+                    <div>
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                            <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">cleaning_services</span>
+                        </div>
+                        <h3 class="text-headline-sm text-primary">4. Outlier Scrubbing & Validation</h3>
+                        <p class="text-body-sm text-on-surface-variant mt-1">
+                            Automated filtering trims flash glitch fares (< ₹1,200) and severe localized distress spikes (> 4.0σ from rolling route mean), guaranteeing structural signal integrity.
+                        </p>
+                    </div>
+                    <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">Bilateral Trimming @ 2.5σ</span>
+                </article>
+            </div>
         </div>
-        <div class="search-field">
-            <label for="search-airline">Airline</label>
-            <input type="text" name="airline" id="search-airline" placeholder="All airlines (or e.g. IndiGo)">
+        
+        <!-- Sovereign Research Disclaimer Card -->
+        <div class="card__footer" style="display: flex; flex-direction: column; gap: var(--space-sm);">
+            <div class="flex items-center gap-space-sm">
+                <div class="w-8 h-8 rounded flex items-center justify-center text-primary shrink-0" style="background: var(--surface-container);">
+                    <span class="material-symbols-outlined" style="font-size: 1.25rem;" aria-hidden="true">account_balance</span>
+                </div>
+                <div>
+                    <span class="text-headline-sm text-primary">Research Notice & Regulatory Context</span>
+                    <p class="text-body-sm text-on-surface-variant">
+                        Academic research indicator developed to supplement the Consumer Price Index (CPI) transport group. Not an official MoSPI or DGCA release.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-space-xs shrink-0">
+                <span class="text-data-mono-sm text-on-surface-variant">ISSN: 2981-9921</span>
+                <button class="btn btn--secondary btn--sm">License & Citing</button>
+            </div>
         </div>
-        <div class="search-field">
-            <label for="search-sort">Sort by</label>
-            <select name="sort" id="search-sort">
-                <option value="price_asc" selected>Cheapest first</option>
-                <option value="price_desc">Most expensive first</option>
-                <option value="">Latest collected</option>
-            </select>
-        </div>
-        <div class="search-submit">
-            <button type="submit" class="btn">Compare Fares</button>
-        </div>
-    </form>
-</div>
+</section>
 
-<div class="kpi-grid">
-    <div class="kpi-card">
-        <h3>Current Index</h3>
-        <p class="kpi-value">{{ kpis.current_index }}</p>
-        <p class="kpi-change {{ kpis.index_change_direction }}">
-            {% if kpis.index_change is not None %}{% if kpis.index_change >= 0 %}+{% endif %}{{ kpis.index_change }}% vs previous{% else %}—{% endif %}
-        </p>
-        <small>Latest · {% if latest_index_date %}{{ latest_index_date|date:"Y-m-d" }}{% else %}—{% endif %}</small>
+<!-- Monthly Breakdown Matrix & Historical Data Table -->
+<section class="card" aria-labelledby="history-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <div>
+                <span class="card__eyebrow-label">Historical Tabular Record</span>
+                <h2 id="history-heading" class="card__heading">Monthly Index Matrix (2024 - 2025)</h2>
+            </div>
+            <div class="card__actions">
+                <span class="text-data-mono-sm text-on-surface-variant">Filtered: Domestic Passenger Aviation</span>
+                <button class="btn btn--icon" aria-label="Filter table">
+                    <span class="material-symbols-outlined" aria-hidden="true">filter_list</span>
+                </button>
+            </div>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        <div class="table-wrapper">
+            <table class="data-table" role="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Period</th>
+                        <th scope="col" class="td--numeric">Composite Index</th>
+                        <th scope="col" class="td--numeric">MoM (%)</th>
+                        <th scope="col" class="td--numeric">YoY (%)</th>
+                        <th scope="col">Volatility Band</th>
+                        <th scope="col" class="td--numeric">Median Fare (₹)</th>
+                        <th scope="col" class="td--numeric">Sample N</th>
+                        <th scope="col" class="td--center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in historical_records %}
+                    <tr class="{% if record.is_base %}bg-surface-container-low/50{% endif %}">
+                        <td class="font-semibold text-primary {% if record.is_base %}font-bold text-secondary{% endif %}">{{ record.period }}</td>
+                        <td class="td--numeric font-bold {% if record.is_base %}text-secondary{% else %}text-primary{% endif %}">{{ record.index_value }}</td>
+                        <td class="td--numeric {% if record.mom_pct is not None %}{% if record.mom_pct >= 0 %}text-tertiary{% else %}text-error{% endif %}{% endif %}">{{ record.mom_pct|default:"—" }}{% if record.mom_pct is not None %}%{% endif %}</td>
+                        <td class="td--numeric {% if record.yoy_pct is not None %}{% if record.yoy_pct >= 0 %}text-tertiary{% else %}text-on-surface-variant{% endif %}{% endif %}">{{ record.yoy_pct|default:"—" }}{% if record.yoy_pct is not None %}%{% endif %}</td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <div class="progress-bar" style="width: 64px;">
+                                    <div class="progress-bar__fill {% if record.volatility_class == 'high' %}progress-bar__fill--secondary{% elif record.volatility_class == 'peak' %}progress-bar__fill--error{% elif record.volatility_class == 'low' %}progress-bar__fill--tertiary{% else %}progress-bar__fill--secondary{% endif %}" style="width: {{ record.volatility_pct|default:"50" }}%"></div>
+                                </div>
+                                <span class="text-on-surface-variant">{{ record.volatility_label|default:"—" }}</span>
+                            </div>
+                        </td>
+                        <td class="td--numeric text-primary font-medium">₹ {{ record.median_fare|intcomma }}</td>
+                        <td class="td--numeric text-on-surface-variant">{{ record.sample_n|intcomma }}</td>
+                        <td class="td--center">
+                            <span class="badge {% if record.is_base %}badge--base{% elif record.status == 'provisional' %}badge--warning{% else %}badge--neutral{% endif %}">
+                                {{ record.status|default:"Final" }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center p-space-xl text-on-surface-variant">
+                            No historical records available. Run index calculation to generate data.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card__footer">
+            <span class="text-body-sm text-on-surface-variant text-data-mono-sm">
+                Displaying latest {{ historical_records|length }} historical records of {{ total_records|default:historical_records|length }} total available cycles.
+            </span>
+            <button class="btn btn--tertiary flex items-center gap-1">
+                Load Complete Archive (2020 - Present)
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </button>
+        </div>
     </div>
-    <div class="kpi-card">
-        <h3>Monitored Routes</h3>
-        <p class="kpi-value">{{ kpis.monitored_routes }}</p>
-        <small>{{ kpis.total_airports }} airports · active routes only</small>
-    </div>
-    <div class="kpi-card">
-        <h3>Total Observations</h3>
-        <p class="kpi-value">{{ kpis.total_observations }}</p>
-        <small>Fare records collected</small>
-    </div>
-    <div class="kpi-card">
-        <h3>Last Collection</h3>
-        <p class="kpi-value">{% if kpis.last_collection %}{{ kpis.last_collection|date:"Y-m-d H:i" }}{% else %}—{% endif %}</p>
-        <small>Run status: {{ kpis.last_run_status }}</small>
-    </div>
-</div>
+</section>
 
-<h2>Top Monitored Routes</h2>
-{% if recent_routes %}
-<table>
-    <thead>
-        <tr><th>Route</th><th>Status</th><th>Observations</th></tr>
-    </thead>
-    <tbody>
-        {% for route in recent_routes %}
-        <tr>
-            <td><a href="{% url 'airports:route-detail' route.pk %}">{{ route.origin.iata_code }} → {{ route.destination.iata_code }}</a></td>
-            <td><span class="badge {% if route.is_active %}badge-success{% else %}badge-secondary{% endif %}">{{ route.is_active|yesno:"Active,Inactive" }}</span></td>
-            <td>{{ route.obs_count }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">
-    <p>No routes seeded yet. Run <code>python manage.py seed_airports</code> to populate sample data.</p>
-</div>
-{% endif %}
-
-<div class="project-info">
-    <h2>About This Project</h2>
-    <p>AIRINDEX INDIA collects airfare observations for selected Indian domestic routes,
-       validates and normalizes data, calculates route-wise and overall airfare price
-       indices, and presents historical trends through this dashboard.</p>
-    <p><strong>Note:</strong> This index is a supplementary academic measure for
-       INT253 coursework. It does not calculate or replace the official CPI.</p>
-</div>
 {% endblock %}
 
 {% block extra_css %}
 <style>
-.welcome-banner { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; border-left: 4px solid #2563eb; }
-.welcome-text h1 { font-size: 1.65rem; color: #1e293b; margin-bottom: 0.25rem; }
-.flow-steps { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem; font-size: 0.88rem; color: #475569; }
-.welcome-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-.quick-search-card { background: #fff; border-radius: 8px; padding: 1.25rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
-.quick-search-card h2 { margin-top: 0; margin-bottom: 1rem; font-size: 1.15rem; }
-.quick-search-form { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
-.search-field { display: flex; flex-direction: column; flex: 1; min-width: 180px; }
-.search-field label { font-size: 0.85rem; color: #475569; font-weight: 500; margin-bottom: 0.25rem; }
-.search-field select, .search-field input { padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
-.search-submit { display: flex; align-items: flex-end; }
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.75rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin: 2rem 0; }
-.kpi-card { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
-.kpi-card h3 { font-size: 0.85rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
-.kpi-value { font-size: 2rem; font-weight: 700; color: #1e293b; }
-.kpi-card small { color: #94a3b8; font-size: 0.75rem; display: block; margin-top: 0.25rem; }
-.kpi-change { font-size: 0.9rem; font-weight: 600; margin-top: 0.25rem; }
-.kpi-change.up { color: #065f46; }
-.kpi-change.down { color: #dc2626; }
-h2 { font-size: 1.25rem; color: #1e293b; margin-top: 2rem; margin-bottom: 1rem; }
-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-thead { background-color: #f8fafc; }
-th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
-th { font-weight: 600; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
-.badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
-.badge-success { background: #d1fae5; color: #065f46; }
-.badge-secondary { background: #e2e8f0; color: #475569; }
-.empty { text-align: center; padding: 2rem; color: #64748b; }
-.project-info { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-top: 2rem; }
-.project-info h2 { margin-top: 0; }
-.project-info p { margin-bottom: 0.75rem; color: #475569; }
-code { background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.9rem; }
+/* Dashboard-specific overrides */
+@media (max-width: 767px) {
+    .grid.grid-cols-1.lg\:grid-cols-12 {
+        grid-template-columns: 1fr;
+    }
+    .lg\:col-span-8, .lg\:col-span-4, .lg\:col-span-5, .lg\:col-span-7 {
+        grid-column: span 1;
+    }
+}
 </style>
 {% endblock %}

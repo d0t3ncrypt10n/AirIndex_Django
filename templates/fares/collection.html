@@ -1,0 +1,761 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">cloud_upload</span>
+<span>Data Collection</span>
+{% endblock %}
+
+{% block page_title %}
+<h1 class="topbar__title">Automated Scraping Daemon: Healthy & Scheduled</h1>
+<p class="topbar__subtitle">Harvesting granular fare matrices across OTA aggregators and direct carrier booking engines</p>
+{% endblock %}
+
+{% block content %}
+<!-- Top Operational Status Banner -->
+<section class="card mb-space-lg" aria-labelledby="daemon-status-heading" style="background: var(--primary-container); color: var(--on-primary); position: relative; overflow: hidden;">
+    <div class="card__body p-space-lg" style="position: relative; z-index: 1;">
+        <div class="absolute -right-16 -top-16 w-80 h-80 rounded-full pointer-events-none" style="background: var(--secondary-container); opacity: 0.2; filter: blur(64px);"></div>
+        
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+            <div class="flex flex-col gap-space-xs">
+                <div class="flex items-center gap-space-sm flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded" style="background: var(--tertiary-container); color: var(--tertiary);">
+                        <span class="w-2 h-2 rounded-full" style="background: var(--on-tertiary-container);" aria-hidden="true"></span>
+                        DAEMON STATE: SYNCHRONIZED
+                    </span>
+                    <span class="px-2 py-0.5 rounded text-label-caps" style="background: rgba(var(--on-primary), 0.1);">ISO/IEC 27001 Pipeline</span>
+                    <span class="text-data-mono-sm text-on-primary-container">Cluster: in-bom-primary-node-04</span>
+                </div>
+                <h2 id="daemon-status-heading" class="text-headline-xl" style="color: var(--on-primary);">Automated Scraping Daemon: Healthy & Scheduled</h2>
+                <p class="text-body-md max-w-3xl" style="color: var(--on-primary-container);">Harvesting granular fare matrices across four high-density OTA aggregators and direct carrier booking engines. All runs run isolated Chromium sandbox containers across India tier-1 cloud regions.</p>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-space-sm">
+                <div class="px-space-md py-space-sm rounded-lg flex flex-col" style="background: rgba(var(--on-primary), 0.4);">
+                    <span class="text-label-caps text-on-primary-container" style="text-transform: uppercase;">Cron Cadence</span>
+                    <span class="text-data-mono-lg text-on-primary font-bold">Every 6h (02:00, 08:00, 14:00, 20:00 IST)</span>
+                    <span class="text-body-sm text-on-primary-container">Next trigger in: <span id="nextTriggerCountdown">05h 32m 14s</span></span>
+                </div>
+                <button class="btn btn--secondary flex items-center gap-space-xs" style="background: var(--secondary-container); color: var(--on-secondary-container);" id="triggerManualJobBtn">
+                    <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">play_circle</span>
+                    <span>Trigger Ad-Hoc Sweep</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Quick Metrics Strip -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-space-md mt-space-lg pt-space-md" style="border-top: 1px solid rgba(var(--on-primary), 0.1);">
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-primary-container">Cycle Window</span>
+                <span class="text-data-mono-sm text-on-primary font-semibold">Q2 2025 Cycle Active</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-primary-container">Target Sector Coverage</span>
+                <span class="text-data-mono-sm text-on-primary font-semibold">124 Domestic OD Pairs</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-primary-container">Validation Protocol</span>
+                <span class="text-data-mono-sm text-on-primary font-semibold">Strict P99 Sanitization</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-primary-container">Proxy Health Index</span>
+                <span class="text-data-mono-sm font-semibold" style="color: var(--tertiary-fixed);">99.4% Latency < 140ms</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 High-Density Operational Health Stat Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-lg" aria-labelledby="health-stats-heading">
+    <header class="sr-only" id="health-stats-heading">Operational Health Statistics</header>
+    
+    <!-- Stat 1: Total Collection Runs -->
+    <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow" style="background: var(--surface-container-lowest);">
+        <header class="flex items-start justify-between">
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-surface-variant" style="text-transform: uppercase;">Total Collection Runs</span>
+                <span class="text-body-sm text-on-surface-variant">Trailing 30 rolling calendar days</span>
+            </div>
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--surface-container-low); color: var(--primary);">
+                <span class="material-symbols-outlined" style="font-size: 1.25rem;" aria-hidden="true">sync</span>
+            </div>
+        </header>
+        <div class="mt-space-md flex items-baseline justify-between">
+            <div class="flex items-baseline gap-space-xs">
+                <span class="text-metric-display text-on-surface font-semibold">412</span>
+                <span class="text-data-mono-sm text-on-surface-variant">runs</span>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-data-mono-sm font-medium" style="background: var(--surface-container-low); color: var(--on-tertiary-container);">
+                <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">arrow_upward</span>
+                +12.4% MoM
+            </span>
+        </div>
+        <footer class="mt-space-sm pt-space-xs border-t flex justify-between items-center text-data-mono-sm" style="border-color: var(--surface-container-low); color: var(--on-surface-variant);">
+            <span>Target baseline: 400</span>
+            <span class="text-on-surface font-medium">103% fulfillment</span>
+        </footer>
+    </article>
+    
+    <!-- Stat 2: Success Rate -->
+    <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow" style="background: var(--surface-container-lowest);">
+        <header class="flex items-start justify-between">
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-surface-variant" style="text-transform: uppercase;">Success Rate</span>
+                <span class="text-body-sm text-on-surface-variant">Pipeline execution reliability</span>
+            </div>
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--surface-container-low); color: var(--on-tertiary-container);">
+                <span class="material-symbols-outlined" style="font-size: 1.25rem;" aria-hidden="true">verified</span>
+            </div>
+        </header>
+        <div class="mt-space-md flex items-baseline justify-between">
+            <div class="flex items-baseline gap-space-xs">
+                <span class="text-metric-display text-on-surface font-semibold">98.8%</span>
+            </div>
+            <div class="flex gap-1.5 items-center">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container-high); color: var(--tertiary);">
+                    407 OK
+                </span>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-data-mono-sm" style="background: var(--error-container); opacity: 0.4; color: var(--error);">
+                    5 WARN
+                </span>
+            </div>
+        </div>
+        <footer class="mt-space-sm pt-space-xs border-t flex justify-between items-center text-data-mono-sm" style="border-color: var(--surface-container-low); color: var(--on-surface-variant);">
+            <span>Failed Cycles</span>
+            <span class="text-tertiary font-bold">0 Failed (Zero Downtime)</span>
+        </footer>
+    </article>
+    
+    <!-- Stat 3: Records Collected -->
+    <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow" style="background: var(--surface-container-lowest);">
+        <header class="flex items-start justify-between">
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-surface-variant" style="text-transform: uppercase;">Records Collected</span>
+                <span class="text-body-sm text-on-surface-variant">Validated fare observations</span>
+            </div>
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--surface-container-low); color: var(--secondary);">
+                <span class="material-symbols-outlined" style="font-size: 1.25rem;" aria-hidden="true">inventory_2</span>
+            </div>
+        </header>
+        <div class="mt-space-md flex items-baseline justify-between">
+            <div class="flex items-baseline gap-space-xs">
+                <span class="text-metric-display text-on-surface font-semibold">184,520</span>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-data-mono-sm font-medium" style="background: var(--surface-container-high); color: var(--secondary);">
+                Quotes Ingested
+            </span>
+        </div>
+        <footer class="mt-space-sm pt-space-xs border-t flex justify-between items-center text-data-mono-sm" style="border-color: var(--surface-container-low); color: var(--on-surface-variant);">
+            <span>Data Cleansing Pass</span>
+            <span class="text-on-surface font-medium">100% Schema Valid</span>
+        </footer>
+    </article>
+    
+    <!-- Stat 4: Avg Execution Duration -->
+    <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow" style="background: var(--surface-container-lowest);">
+        <header class="flex items-start justify-between">
+            <div class="flex flex-col">
+                <span class="text-label-caps text-on-surface-variant" style="text-transform: uppercase;">Avg Execution Duration</span>
+                <span class="text-body-sm text-on-surface-variant">Per cluster orchestration cycle</span>
+            </div>
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--surface-container-low); color: var(--primary);">
+                <span class="material-symbols-outlined" style="font-size: 1.25rem;" aria-hidden="true">timer</span>
+            </div>
+        </header>
+        <div class="mt-space-md flex items-baseline justify-between">
+            <div class="flex items-baseline gap-space-xs">
+                <span class="text-metric-display text-on-surface font-semibold">4.8</span>
+                <span class="text-data-mono-sm text-on-surface-variant">min / cycle</span>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-data-mono-sm font-medium" style="background: var(--surface-container-low); color: var(--on-tertiary-container);">
+                <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">speed</span>
+                -18s vs avg
+            </span>
+        </div>
+        <footer class="mt-space-sm pt-space-xs border-t flex justify-between items-center text-data-mono-sm" style="border-color: var(--surface-container-low); color: var(--on-surface-variant);">
+            <span>Parallel Node Threads</span>
+            <span class="text-on-surface font-medium">32 Headless Workers</span>
+        </footer>
+    </article>
+</section>
+
+<!-- Active Sources Grid / Status Section -->
+<section class="card mb-space-lg" aria-labelledby="sources-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <div class="flex items-center gap-space-sm">
+                <h2 id="sources-heading" class="card__heading">Active Sources & Connector Status</h2>
+                <span class="px-2 py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container-high); color: var(--on-surface-variant);">4 / 4 Operable</span>
+            </div>
+        </div>
+        <div class="card__actions flex items-center gap-space-sm text-data-mono-sm" style="color: var(--on-surface-variant);">
+            <span class="flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full" style="background: var(--on-tertiary-container);" aria-hidden="true"></span>
+                All connectors healthy
+            </span>
+            <span>•</span>
+            <span>Last automated sync finished 28m ago (08:04:48 IST)</span>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md p-space-md">
+            <!-- MakeMyTrip Card -->
+            <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden" style="background: var(--surface-container-lowest);">
+                <div class="flex flex-col gap-space-sm">
+                    <header class="flex items-center justify-between">
+                        <div class="flex items-center gap-space-xs">
+                            <div class="w-8 h-8 rounded flex items-center justify-center text-label-caps font-bold" style="background: var(--primary); color: var(--on-primary);">MMT</div>
+                            <div>
+                                <h3 class="text-headline-sm text-on-surface">MakeMyTrip OTA</h3>
+                                <span class="text-data-mono-sm text-on-surface-variant">Crawler Node #01</span>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container-high); color: var(--tertiary);">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--on-tertiary-container);" aria-hidden="true"></span>
+                            Active
+                        </span>
+                    </header>
+                    <div class="p-space-sm rounded-lg flex flex-col gap-space-xs" style="background: var(--surface-container-low);">
+                        <div class="flex justify-between items-center">
+                            <span class="text-body-sm text-on-surface-variant">Rate Limit Health:</span>
+                            <span class="text-data-mono-sm text-on-surface font-semibold">100% Normal</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-bar__fill progress-bar__fill--secondary" style="width: 18%"></div>
+                        </div>
+                        <div class="flex justify-between text-data-mono-sm" style="color: var(--on-surface-variant);">
+                            <span>Consumed: 180 req/m</span>
+                            <span>Cap: 1,000 req/m</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-space-xs">
+                        <div class="flex flex-col">
+                            <span class="text-label-caps text-on-surface-variant">Aggregated</span>
+                            <span class="text-data-mono-lg font-bold text-on-surface">45,200</span>
+                            <span class="text-body-sm text-on-surface-variant">records logged</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-label-caps text-on-surface-variant">Last Sweep</span>
+                            <div class="text-data-mono-sm text-on-surface font-semibold">28m ago</div>
+                            <div class="text-data-mono-sm text-on-surface-variant">08:04 IST</div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="mt-space-md pt-space-xs border-t flex items-center justify-between" style="border-color: var(--surface-container-low);">
+                    <span class="inline-flex items-center gap-1 text-data-mono-sm" style="color: var(--on-tertiary-container);">
+                        <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">check_circle</span>
+                        0 Captcha challenges
+                    </span>
+                    <button class="btn btn--tertiary text-secondary text-label-caps">Diagnostics</button>
+                </footer>
+            </article>
+            
+            <!-- EaseMyTrip Card -->
+            <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden" style="background: var(--surface-container-lowest);">
+                <div class="flex flex-col gap-space-sm">
+                    <header class="flex items-center justify-between">
+                        <div class="flex items-center gap-space-xs">
+                            <div class="w-8 h-8 rounded flex items-center justify-center text-label-caps font-bold" style="background: var(--secondary-container); color: var(--on-secondary);">EMT</div>
+                            <div>
+                                <h3 class="text-headline-sm text-on-surface">EaseMyTrip Engine</h3>
+                                <span class="text-data-mono-sm text-on-surface-variant">Crawler Node #02</span>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container-high); color: var(--tertiary);">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--on-tertiary-container);" aria-hidden="true"></span>
+                            Active
+                        </span>
+                    </header>
+                    <div class="p-space-sm rounded-lg flex flex-col gap-space-xs" style="background: var(--surface-container-low);">
+                        <div class="flex justify-between items-center">
+                            <span class="text-body-sm text-on-surface-variant">Rate Limit Health:</span>
+                            <span class="text-data-mono-sm text-on-surface font-semibold">Healthy (96%)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-bar__fill progress-bar__fill--secondary" style="width: 24%"></div>
+                        </div>
+                        <div class="flex justify-between text-data-mono-sm" style="color: var(--on-surface-variant);">
+                            <span>Consumed: 240 req/m</span>
+                            <span>Cap: 1,000 req/m</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-space-xs">
+                        <div class="flex flex-col">
+                            <span class="text-label-caps text-on-surface-variant">Aggregated</span>
+                            <span class="text-data-mono-lg font-bold text-on-surface">38,100</span>
+                            <span class="text-body-sm text-on-surface-variant">records logged</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-label-caps text-on-surface-variant">Last Sweep</span>
+                            <div class="text-data-mono-sm text-on-surface font-semibold">28m ago</div>
+                            <div class="text-data-mono-sm text-on-surface-variant">08:04 IST</div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="mt-space-md pt-space-xs border-t flex items-center justify-between" style="border-color: var(--surface-container-low);">
+                    <span class="inline-flex items-center gap-1 text-data-mono-sm" style="color: var(--on-tertiary-container);">
+                        <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">check_circle</span>
+                        100% Parsing Accuracy
+                    </span>
+                    <button class="btn btn--tertiary text-secondary text-label-caps">Diagnostics</button>
+                </footer>
+            </article>
+            
+            <!-- Cleartrip Card -->
+            <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden" style="background: var(--surface-container-lowest);">
+                <div class="flex flex-col gap-space-sm">
+                    <header class="flex items-center justify-between">
+                        <div class="flex items-center gap-space-xs">
+                            <div class="w-8 h-8 rounded flex items-center justify-center text-label-caps font-bold" style="background: var(--primary-container); color: var(--on-primary);">CTP</div>
+                            <div>
+                                <h3 class="text-headline-sm text-on-surface">Cleartrip Scraper</h3>
+                                <span class="text-data-mono-sm text-on-surface-variant">Crawler Node #03</span>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container-high); color: var(--tertiary);">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--on-tertiary-container);" aria-hidden="true"></span>
+                            Active
+                        </span>
+                    </header>
+                    <div class="p-space-sm rounded-lg flex flex-col gap-space-xs" style="background: var(--surface-container-low);">
+                        <div class="flex justify-between items-center">
+                            <span class="text-body-sm text-on-surface-variant">Rate Limit Health:</span>
+                            <span class="text-data-mono-sm text-on-surface font-semibold">Healthy (99%)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-bar__fill progress-bar__fill--secondary" style="width: 14%"></div>
+                        </div>
+                        <div class="flex justify-between text-data-mono-sm" style="color: var(--on-surface-variant);">
+                            <span>Consumed: 112 req/m</span>
+                            <span>Cap: 800 req/m</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-space-xs">
+                        <div class="flex flex-col">
+                            <span class="text-label-caps text-on-surface-variant">Aggregated</span>
+                            <span class="text-data-mono-lg font-bold text-on-surface">32,400</span>
+                            <span class="text-body-sm text-on-surface-variant">records logged</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-label-caps text-on-surface-variant">Last Sweep</span>
+                            <div class="text-data-mono-sm text-on-surface font-semibold">28m ago</div>
+                            <div class="text-data-mono-sm text-on-surface-variant">08:04 IST</div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="mt-space-md pt-space-xs border-t flex items-center justify-between" style="border-color: var(--surface-container-low);">
+                    <span class="inline-flex items-center gap-1 text-data-mono-sm" style="color: var(--on-tertiary-container);">
+                        <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">check_circle</span>
+                        Zero timeout retries
+                    </span>
+                    <button class="btn btn--tertiary text-secondary text-label-caps">Diagnostics</button>
+                </footer>
+            </article>
+            
+            <!-- Airline Direct Card -->
+            <article class="card p-space-md flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden" style="background: var(--surface-container-lowest);">
+                <div class="flex flex-col gap-space-sm">
+                    <header class="flex items-center justify-between">
+                        <div class="flex items-center gap-space-xs">
+                            <div class="w-8 h-8 rounded flex items-center justify-center text-label-caps font-bold" style="background: var(--surface-container-highest); color: var(--primary);">DIR</div>
+                            <div>
+                                <h3 class="text-headline-sm text-on-surface">Airline Direct API/Web</h3>
+                                <span class="text-data-mono-sm text-on-surface-variant">6E, AI, IX, QP, SG</span>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-data-mono-sm" style="background: var(--surface-container-high); color: var(--tertiary);">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background: var(--on-tertiary-container);" aria-hidden="true"></span>
+                            Active
+                        </span>
+                    </header>
+                    <div class="p-space-sm rounded-lg flex flex-col gap-space-xs" style="background: var(--surface-container-low);">
+                        <div class="flex justify-between items-center">
+                            <span class="text-body-sm text-on-surface-variant">Rate Limit Health:</span>
+                            <span class="text-data-mono-sm text-on-surface font-semibold">Tier-1 Direct Peering</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-bar__fill progress-bar__fill--secondary" style="width: 31%"></div>
+                        </div>
+                        <div class="flex justify-between text-data-mono-sm" style="color: var(--on-surface-variant);">
+                            <span>Consumed: 465 req/m</span>
+                            <span>Cap: 1,500 req/m</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-space-xs">
+                        <div class="flex flex-col">
+                            <span class="text-label-caps text-on-surface-variant">Aggregated</span>
+                            <span class="text-data-mono-lg font-bold text-on-surface">68,820</span>
+                            <span class="text-body-sm text-on-surface-variant">records logged</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-label-caps text-on-surface-variant">Last Sweep</span>
+                            <div class="text-data-mono-sm text-on-surface font-semibold">28m ago</div>
+                            <div class="text-data-mono-sm text-on-surface-variant">08:04 IST</div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="mt-space-md pt-space-xs border-t flex items-center justify-between" style="border-color: var(--surface-container-low);">
+                    <span class="inline-flex items-center gap-1 text-data-mono-sm" style="color: var(--on-tertiary-container);">
+                        <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">verified</span>
+                        Direct carrier verification
+                    </span>
+                    <button class="btn btn--tertiary text-secondary text-label-caps">Diagnostics</button>
+                </footer>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- Collection Activity Audit Log Table Section -->
+<section class="card mb-space-lg" aria-labelledby="audit-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <div class="flex items-center gap-space-xs">
+                <h2 id="audit-heading" class="card__heading">Collection Activity Audit Log</h2>
+                <span class="px-2 py-0.5 rounded text-label-caps" style="background: var(--surface-container); color: var(--on-surface);">Live Ledger</span>
+            </div>
+        </div>
+        <div class="card__actions flex flex-wrap items-center gap-space-sm">
+            <div class="flex items-center bg-surface-container-lowest rounded-lg p-1 shadow-sm" style="background: var(--surface-container-lowest);">
+                <span class="text-label-caps text-on-surface-variant" style="padding: 0 var(--space-sm);">Status:</span>
+                <button class="segmented-control__item segmented-control__item--active px-2.5 py-1 rounded text-body-sm font-semibold" style="background: var(--primary); color: var(--on-primary);" data-filter="ALL">All</button>
+                <button class="segmented-control__item px-2.5 py-1 rounded text-body-sm" style="color: var(--on-surface-variant);" data-filter="COMPLETED">Completed</button>
+                <button class="segmented-control__item px-2.5 py-1 rounded text-body-sm" style="color: var(--on-surface-variant);" data-filter="RUNNING">Running</button>
+                <button class="segmented-control__item px-2.5 py-1 rounded text-body-sm" style="color: var(--on-surface-variant);" data-filter="WARNING">Warning</button>
+                <button class="segmented-control__item px-2.5 py-1 rounded text-body-sm" style="color: var(--on-surface-variant);" data-filter="FAILED">Failed</button>
+            </div>
+            <div class="relative">
+                <select class="form-select pr-8" id="sourceFilter" aria-label="Filter by source">
+                    <option value="ALL">All Sources & Connectors</option>
+                    <option value="MakeMyTrip">MakeMyTrip OTA</option>
+                    <option value="EaseMyTrip">EaseMyTrip Scraper</option>
+                    <option value="Cleartrip">Cleartrip Scraper</option>
+                    <option value="Airline Direct">Airline Direct Feeds</option>
+                </select>
+                <span class="material-symbols-outlined absolute right-2 top-2 text-outline pointer-events-none" style="font-size: 1.125rem;" aria-hidden="true">expand_more</span>
+            </div>
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg shadow-sm text-body-sm text-on-surface" style="background: var(--surface-container-lowest);">
+                <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 1rem;" aria-hidden="true">calendar_month</span>
+                <span>18 May 2025</span>
+            </div>
+            <button class="btn btn--icon p-2 rounded-lg" style="background: var(--surface-container-lowest); color: var(--on-surface-variant);" aria-label="Export Ingestion Audit Log">
+                <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">download</span>
+            </button>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        <div class="table-wrapper">
+            <table class="data-table" role="table" id="logTable">
+                <thead>
+                    <tr>
+                        <th scope="col">Run ID</th>
+                        <th scope="col">Source Portal</th>
+                        <th scope="col">Batch Type</th>
+                        <th scope="col">Started At (IST)</th>
+                        <th scope="col" class="td--numeric">Duration</th>
+                        <th scope="col" class="td--numeric">Records Extracted</th>
+                        <th scope="col" class="td--numeric">Validation Yield</th>
+                        <th scope="col" class="td--center">Status</th>
+                        <th scope="col" class="td--numeric">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="logTableBody">
+                    <tr class="bg-surface-container-low/30" data-source="MakeMyTrip" data-status="RUNNING">
+                        <td class="text-data-mono-sm font-semibold text-primary">RUN-20250518-0842</td>
+                        <td>
+                            <div class="flex items-center gap-space-xs">
+                                <span class="w-2 h-2 rounded-full" style="background: var(--secondary);" aria-hidden="true"></span>
+                                <span class="text-headline-sm text-on-surface">MakeMyTrip OTA</span>
+                            </div>
+                        </td>
+                        <td><span class="px-2 py-0.5 rounded text-label-caps" style="background: var(--surface-container); color: var(--on-surface-variant);">Scheduled Cron</span></td>
+                        <td class="text-data-mono-sm text-on-surface">08:32:05 IST</td>
+                        <td class="td--numeric text-data-mono-sm text-on-surface">1m 42s <span class="text-on-surface-variant">(est. 4m)</span></td>
+                        <td class="td--numeric text-data-mono-sm font-semibold text-on-surface">12,410 <span class="text-body-sm text-on-surface-variant">in flux</span></td>
+                        <td class="td--numeric text-data-mono-sm text-tertiary font-medium">99.8%</td>
+                        <td class="td--center">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-data-mono-sm font-semibold" style="background: var(--secondary-fixed); color: var(--on-secondary-fixed);">
+                                <span class="w-1.5 h-1.5 rounded-full" style="background: var(--secondary); animation: pulse 2s infinite;" aria-hidden="true"></span>
+                                RUNNING
+                            </span>
+                        </td>
+                        <td class="td--numeric">
+                            <button class="btn btn--tertiary btn--sm text-secondary">Inspect Trace</button>
+                        </td>
+                    </tr>
+                    <tr data-source="MakeMyTrip" data-status="COMPLETED">
+                        <td class="text-data-mono-sm font-semibold text-primary">RUN-20250518-0800</td>
+                        <td>
+                            <div class="flex items-center gap-space-xs">
+                                <span class="w-2 h-2 rounded-full" style="background: var(--surface-tint);" aria-hidden="true"></span>
+                                <span class="text-headline-sm text-on-surface">MakeMyTrip OTA</span>
+                            </div>
+                        </td>
+                        <td><span class="px-2 py-0.5 rounded text-label-caps" style="background: var(--surface-container); color: var(--on-surface-variant);">Scheduled Cron</span></td>
+                        <td class="text-data-mono-sm text-on-surface">08:00:12 IST</td>
+                        <td class="td--numeric text-data-mono-sm text-on-surface">4m 36s</td>
+                        <td class="td--numeric text-data-mono-sm font-semibold text-on-surface">32,790</td>
+                        <td class="td--numeric text-data-mono-sm text-tertiary font-medium">99.9%</td>
+                        <td class="td--center">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-data-mono-sm font-medium" style="background: var(--surface-container-high); color: var(--tertiary);">
+                                <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">check</span>
+                                COMPLETED
+                            </span>
+                        </td>
+                        <td class="td--numeric">
+                            <button class="btn btn--tertiary btn--sm">View Log Details</button>
+                        </td>
+                    </tr>
+                    <tr data-source="EaseMyTrip" data-status="COMPLETED">
+                        <td class="text-data-mono-sm font-semibold text-primary">RUN-20250518-0759</td>
+                        <td>
+                            <div class="flex items-center gap-space-xs">
+                                <span class="w-2 h-2 rounded-full" style="background: var(--secondary-container);" aria-hidden="true"></span>
+                                <span class="text-headline-sm text-on-surface">EaseMyTrip Scraper</span>
+                            </div>
+                        </td>
+                        <td><span class="px-2 py-0.5 rounded text-label-caps" style="background: var(--surface-container); color: var(--on-surface-variant);">Scheduled Cron</span></td>
+                        <td class="text-data-mono-sm text-on-surface">07:59:45 IST</td>
+                        <td class="td--numeric text-data-mono-sm text-on-surface">4m 51s</td>
+                        <td class="td--numeric text-data-mono-sm font-semibold text-on-surface">38,100</td>
+                        <td class="td--numeric text-data-mono-sm text-tertiary font-medium">100.0%</td>
+                        <td class="td--center">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-data-mono-sm font-medium" style="background: var(--surface-container-high); color: var(--tertiary);">
+                                <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">check</span>
+                                COMPLETED
+                            </span>
+                        </td>
+                        <td class="td--numeric">
+                            <button class="btn btn--tertiary btn--sm">View Log Details</button>
+                        </td>
+                    </tr>
+                    <tr data-source="Cleartrip" data-status="WARNING">
+                        <td class="text-data-mono-sm font-semibold text-primary">RUN-20250518-0801</td>
+                        <td>
+                            <div class="flex items-center gap-space-xs">
+                                <span class="w-2 h-2 rounded-full" style="background: var(--outline);" aria-hidden="true"></span>
+                                <span class="text-headline-sm text-on-surface">Cleartrip Scraper</span>
+                            </div>
+                        </td>
+                        <td><span class="px-2 py-0.5 rounded text-label-caps" style="background: var(--surface-container); color: var(--on-surface-variant);">Scheduled Cron</span></td>
+                        <td class="text-data-mono-sm text-on-surface">08:01:14 IST</td>
+                        <td class="td--numeric text-data-mono-sm text-on-surface">5m 12s</td>
+                        <td class="td--numeric text-data-mono-sm font-semibold text-on-surface">32,400</td>
+                        <td class="td--numeric text-data-mono-sm font-medium text-error">94.2% (Drops)</td>
+                        <td class="td--center">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-data-mono-sm font-medium" style="background: var(--error-container); opacity: 0.3; color: var(--on-error-container);">
+                                <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">warning</span>
+                                WARNING
+                            </span>
+                        </td>
+                        <td class="td--numeric">
+                            <button class="btn btn--tertiary btn--sm text-secondary">View Log Details</button>
+                        </td>
+                    </tr>
+                    <tr data-source="Airline Direct" data-status="COMPLETED">
+                        <td class="text-data-mono-sm font-semibold text-primary">RUN-20250518-0800-DIR</td>
+                        <td>
+                            <div class="flex items-center gap-space-xs">
+                                <span class="w-2 h-2 rounded-full" style="background: var(--on-tertiary-container);" aria-hidden="true"></span>
+                                <span class="text-headline-sm text-on-surface">Airline Direct API/Web</span>
+                            </div>
+                        </td>
+                        <td><span class="px-2 py-0.5 rounded text-label-caps" style="background: var(--surface-container); color: var(--on-surface-variant);">Scheduled Cron</span></td>
+                        <td class="text-data-mono-sm text-on-surface">08:00:00 IST</td>
+                        <td class="td--numeric text-data-mono-sm text-on-surface">3m 22s</td>
+                        <td class="td--numeric text-data-mono-sm font-semibold text-on-surface">68,820</td>
+                        <td class="td--numeric text-data-mono-sm text-tertiary font-medium">100.0%</td>
+                        <td class="td--center">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-data-mono-sm font-medium" style="background: var(--surface-container-high); color: var(--tertiary);">
+                                <span class="material-symbols-outlined" style="font-size: 0.875rem;" aria-hidden="true">check</span>
+                                COMPLETED
+                            </span>
+                        </td>
+                        <td class="td--numeric">
+                            <button class="btn btn--tertiary btn--sm">View Log Details</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <footer class="card__footer">
+            <div class="flex items-center gap-space-sm text-data-mono-sm" style="color: var(--on-surface-variant);">
+                <span>Showing 7 of 412 operations recorded</span>
+                <span>•</span>
+                <span>Hash verify: 0x89e...b21</span>
+            </div>
+            <div class="flex items-center gap-space-xs">
+                <button class="btn btn--secondary btn--sm" disabled aria-label="Previous page">Previous</button>
+                <button class="btn btn--primary btn--sm text-data-mono-sm">1</button>
+                <button class="btn btn--secondary btn--sm text-data-mono-sm">2</button>
+                <button class="btn btn--secondary btn--sm text-data-mono-sm">3</button>
+                <span class="px-1 text-data-mono-sm" style="color: var(--outline);">...</span>
+                <button class="btn btn--secondary btn--sm text-data-mono-sm">59</button>
+                <button class="btn btn--secondary btn--sm" aria-label="Next page">Next</button>
+            </div>
+        </footer>
+    </div>
+</section>
+
+<!-- Cluster Telemetry & Diagnostic Chart Banner -->
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-space-lg" aria-labelledby="telemetry-heading">
+    <header class="sr-only" id="telemetry-heading">Cluster Telemetry</header>
+    
+    <!-- Cluster Status -->
+    <article class="card p-space-md flex flex-col justify-between" style="background: var(--surface-container-lowest);">
+        <header class="flex items-center justify-between mb-space-sm">
+            <span class="text-label-caps text-on-surface-variant" style="text-transform: uppercase;">Cluster Orchestration</span>
+            <span class="text-data-mono-sm text-tertiary">32/32 Pods Up</span>
+        </header>
+        <div class="space-y-2">
+            <div class="flex justify-between text-body-sm">
+                <span class="text-on-surface-variant">Chromium Container Memory</span>
+                <span class="text-data-mono-sm text-on-surface font-semibold">18.4 GB / 32 GB</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-bar__fill progress-bar__fill--secondary" style="width: 57%"></div>
+            </div>
+            <div class="flex justify-between text-body-sm pt-1">
+                <span class="text-on-surface-variant">PostgreSQL Bulk Ingest Pipeline</span>
+                <span class="text-data-mono-sm text-tertiary font-semibold">1,240 IOPS (Optimal)</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-bar__fill progress-bar__fill--tertiary" style="width: 34%"></div>
+            </div>
+        </div>
+        <footer class="mt-space-md pt-space-xs border-t flex justify-between items-center text-data-mono-sm" style="border-color: var(--surface-container-low); color: var(--on-surface-variant);">
+            <span>Worker Pool: AWS ap-south-1</span>
+            <span class="text-on-surface">EKS 1.30 Managed</span>
+        </footer>
+    </article>
+    
+    <!-- Real-time Sparkline Trend & Volatility -->
+    <article class="card p-space-md flex flex-col justify-between" style="background: var(--surface-container-lowest);">
+        <header class="flex items-center justify-between mb-space-xs">
+            <span class="text-label-caps text-on-surface-variant" style="text-transform: uppercase;">Harvest Velocity (7 Days)</span>
+            <span class="text-data-mono-sm text-on-surface font-bold">~26,360 / run</span>
+        </header>
+        <div class="py-2">
+            <svg class="w-full h-16" style="color: var(--secondary);" fill="none" preserveAspectRatio="none" viewBox="0 0 300 60" aria-hidden="true">
+                <path d="M0,45 L25,42 L50,48 L75,35 L100,38 L125,25 L150,30 L175,20 L200,22 L225,12 L250,15 L275,8 L300,10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+                <path d="M0,45 L25,42 L50,48 L75,35 L100,38 L125,25 L150,30 L175,20 L200,22 L225,12 L250,15 L275,8 L300,10 L300,60 L0,60 Z" fill="currentColor" fill-opacity="0.08"></path>
+                <circle class="fill-secondary animate-pulse" cx="300" cy="10" r="3.5"></circle>
+            </svg>
+        </div>
+        <footer class="flex items-center justify-between text-data-mono-sm" style="border-top: 1px solid var(--surface-container-low); padding-top: var(--space-xs); color: var(--on-surface-variant);">
+            <span>Min: 23,800 recs</span>
+            <span>Max: 29,420 recs</span>
+            <span class="text-tertiary font-semibold">StdDev: 1.2%</span>
+        </footer>
+    </article>
+    
+    <!-- Regulatory Notice & Academic Data Trust -->
+    <article class="card p-space-md flex flex-col justify-between" style="background: var(--surface-container-lowest);">
+        <header class="flex items-center gap-space-xs mb-space-xs text-primary">
+            <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">verified_user</span>
+            <span class="text-label-caps font-bold" style="text-transform: uppercase;">Provenance & Compliance</span>
+        </header>
+        <p class="text-body-sm text-on-surface-variant">
+            All data points are cryptographically stamped and anonymized. We strictly honor robots.txt directives, fair-use research exemptions under Section 52(1)(a) of the Indian Copyright Act, and implement polite request intervals with zero load interference.
+        </p>
+        <footer class="mt-space-sm pt-space-xs border-t flex justify-between items-center text-data-mono-sm" style="border-color: var(--surface-container-low);">
+            <span class="text-on-surface-variant">Academic Integrity Hash:</span>
+            <span class="text-primary font-mono">SHA256:d8a2...3f</span>
+        </footer>
+    </article>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Next trigger countdown
+    const countdownEl = document.getElementById('nextTriggerCountdown');
+    if (countdownEl) {
+        let totalSeconds = 5 * 3600 + 32 * 60 + 14; // 5h 32m 14s
+        
+        const updateCountdown = () => {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            countdownEl.textContent = `${hours}h ${minutes}m ${seconds}s`;
+            totalSeconds--;
+            if (totalSeconds < 0) totalSeconds = 6 * 3600; // Reset to 6 hours
+        };
+        
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    }
+    
+    // Trigger manual job button
+    const triggerBtn = document.getElementById('triggerManualJobBtn');
+    if (triggerBtn) {
+        triggerBtn.addEventListener('click', function() {
+            const originalHTML = this.innerHTML;
+            this.innerHTML = '<span class="material-symbols-outlined" style="font-size: 1.125rem; animation: spin 1s linear infinite;">refresh</span><span>Dispatched to Swarm...</span>';
+            this.disabled = true;
+            this.style.opacity = '0.8';
+            
+            setTimeout(() => {
+                this.innerHTML = '<span class="material-symbols-outlined" style="font-size: 1.125rem;">done</span><span>Job Queued (#9021)</span>';
+                setTimeout(() => {
+                    this.innerHTML = originalHTML;
+                    this.disabled = false;
+                    this.style.opacity = '';
+                }, 2400);
+            }, 1200);
+        });
+    }
+    
+    // Filter buttons for audit log table
+    const filterButtons = document.querySelectorAll('[data-filter]');
+    const tableRows = document.querySelectorAll('#logTableBody tr');
+    
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const filter = btn.dataset.filter;
+            
+            // Update active state
+            filterButtons.forEach(b => {
+                b.classList.remove('segmented-control__item--active');
+                b.style.background = '';
+                b.style.color = '';
+            });
+            btn.classList.add('segmented-control__item--active');
+            btn.style.background = 'var(--primary)';
+            btn.style.color = 'var(--on-primary)';
+            
+            // Filter rows
+            tableRows.forEach(row => {
+                const rowStatus = row.dataset.status;
+                if (filter === 'ALL' || rowStatus === filter) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    });
+    
+    // Source filter
+    const sourceFilter = document.getElementById('sourceFilter');
+    if (sourceFilter) {
+        sourceFilter.addEventListener('change', () => {
+            const filter = sourceFilter.value;
+            tableRows.forEach(row => {
+                const rowSource = row.dataset.source;
+                if (filter === 'ALL' || rowSource === filter) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

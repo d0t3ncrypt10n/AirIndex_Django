@@ -261,3 +261,70 @@ def collect_airfares(request):
         'Run the collect_airfares management command to execute.'
     )
     return redirect('fares:fare-history')
+
+
+# ---------------------------------------------------------------------------
+# Collection Dashboard view
+# ---------------------------------------------------------------------------
+@login_required
+def collection_dashboard(request):
+    """
+    GET /fares/collection/
+
+    Data collection dashboard showing scraping daemon status,
+    connector health, and audit logs.
+    """
+    from django.db.models import Count, Avg, Max
+    from django.utils import timezone
+    from datetime import timedelta
+
+    # Get latest scrape runs per source
+    latest_runs = (
+        ScrapeRun.objects
+        .select_related('source')
+        .order_by('source', '-started_at')
+    )
+    
+    # Get one latest run per source
+    seen_sources = set()
+    source_runs = []
+    for run in latest_runs:
+        if run.source_id not in seen_sources:
+            seen_sources.add(run.source_id)
+            source_runs.append(run)
+
+    # Aggregate stats
+    total_runs_30d = ScrapeRun.objects.filter(
+        started_at__gte=timezone.now() - timedelta(days=30)
+    ).count()
+    
+    success_runs = ScrapeRun.objects.filter(
+        started_at__gte=timezone.now() - timedelta(days=30),
+        status='success'
+    ).count()
+    
+    total_records = ScrapeRun.objects.filter(
+        started_at__gte=timezone.now() - timedelta(days=30)
+    ).aggregate(total=Count('records_saved'))['total'] or 0
+
+    avg_duration = ScrapeRun.objects.filter(
+        started_at__gte=timezone.now() - timedelta(days=30),
+        status='success',
+        completed_at__isnull=False
+    ).extra(
+        select={'duration': "EXTRACT(EPOCH FROM (completed_at - started_at)) / 60"}
+    ).aggregate(avg=Avg('duration'))['avg'] or 0
+
+    # Recent runs for audit log
+    recent_runs = ScrapeRun.objects.select_related('source').order_by('-started_at')[:20]
+
+    context = {
+        'page_title': 'Data Collection — AIRINDEX INDIA',
+        'source_runs': source_runs,
+        'total_runs_30d': total_runs_30d,
+        'success_rate': (success_runs / total_runs_30d * 100) if total_runs_30d > 0 else 0,
+        'total_records': total_records,
+        'avg_duration': round(avg_duration, 1),
+        'recent_runs': recent_runs,
+    }
+    return render(request, 'fares/collection.html', context)

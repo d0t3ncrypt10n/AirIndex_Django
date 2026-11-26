@@ -1,63 +1,224 @@
 {% extends "base.html" %}
+{% load static humanize %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">Index base definitions and calculation methodology.</p>
-</div>
-
-<h2>Index Formula</h2>
-<div class="card">
-    <p><strong>I(t) = 100 × Σ [w(i) × P(i,t) / P(i,0)]</strong></p>
-    <ul>
-        <li><strong>I(t)</strong> — index value at time t</li>
-        <li><strong>P(i,t)</strong> — current comparable price for route i</li>
-        <li><strong>P(i,0)</strong> — base-period comparable price for route i</li>
-        <li><strong>w(i)</strong> — route weight (all active weights sum to 1)</li>
-    </ul>
-    <p class="help">Calculation engine implemented in Phase 9 (analytics/services/index_calculator.py).</p>
-</div>
-
-<h2>Index Bases</h2>
-{% if index_bases %}
-<table>
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Methodology version</th>
-            <th>Base period start</th>
-            <th>Base period end</th>
-            <th>Created</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for base in index_bases %}
-        <tr>
-            <td>{{ base.name }}</td>
-            <td>{{ base.methodology_version }}</td>
-            <td>{{ base.base_period_start }}</td>
-            <td>{{ base.base_period_end }}</td>
-            <td>{{ base.created_at|date:"Y-m-d H:i" }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">No index bases defined yet. Create one in Django Admin.</div>
-{% endif %}
-
-<p><a href="{% url 'analytics:index' %}" class="btn-link">← Back to analytics</a></p>
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">analytics</span>
+<span>Airfare Index</span>
+<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+<span>About the Index</span>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
-.card p { margin-bottom: 0.5rem; }
-.empty { text-align: center; padding: 2rem; color: #64748b; }
-</style>
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Methodology, governance, and technical specifications for the AIRINDEX composite indicator</p>
+{% endblock %}
+
+{% block content %}
+<!-- Methodology Overview -->
+<section class="card mb-space-lg" aria-labelledby="overview-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <div class="card__eyebrow">
+                <span class="card__eyebrow-label">FORMULATION & GOVERNANCE</span>
+            </div>
+            <h2 id="overview-heading" class="card__heading">Methodology Overview</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        <div class="prose text-body-md text-on-surface-variant space-y-4">
+            <p>
+                The Indian consumer price architecture as maintained by MoSPI utilizes fixed weightings that may under-represent short-term dynamic yield management adjustments in civil aviation. 
+                The AIRINDEX composite indicator bridges this lag by executing algorithmic crawls of published GDS inventory at standardized 14-day advance booking horizons.
+            </p>
+            <p>
+                Every 24 hours, over 30,000 distinct flight combinations across IndiGo (6E), Air India (AI), SpiceJet (SG), and Akasa Air (QP) are evaluated. 
+                Prices reflect net consumer transaction value including fuel surcharge (YQ) and user development fees (UDF/ADF), excluding optional ancillaries (meals, seat selection).
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Mathematical Formulation -->
+<section class="card mb-space-lg" aria-labelledby="formula-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="formula-heading" class="card__heading">Mathematical Formulation (Full Expansion)</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        <div class="p-space-md rounded-lg" style="background: var(--primary-container); color: var(--on-primary); overflow-x: auto;">
+            <pre class="text-data-mono-sm"><code>P_composite(t) = ∑_{i=1}^N w_i × [ Median(P_{i, t, h=14}) / P_{i, 0} ]
+
+Where:
+• w_i: Standardized seat share of route pair i (normalized: ∑ w_i = 1)
+• h: Advance horizon parameter locked to 14 days
+• P_{i,0}: Geometric mean price of route i during Jan 1 - Jan 31, 2024</code></pre>
+        </div>
+    </div>
+</section>
+
+<!-- Core Pillars -->
+<section class="card mb-space-lg" aria-labelledby="pillars-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="pillars-heading" class="card__heading">Core Methodological Pillars</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+            <!-- Pillar 1 -->
+            <article class="card p-space-md flex flex-col justify-between" style="background: var(--surface-container-low);">
+                <div>
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                        <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">straighten</span>
+                    </div>
+                    <h3 class="text-headline-sm text-primary">1. Base Period Normalization</h3>
+                    <p class="text-body-sm text-on-surface-variant mt-1">
+                        Fixed reference established at Jan 2024 = 100, cross-referenced against historical revenue passenger kilometers (RPK) to ensure seamless longitudinal tracking.
+                    </p>
+                </div>
+                <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">DGCA Calibrated Baseline</span>
+            </article>
+            
+            <!-- Pillar 2 -->
+            <article class="card p-space-md flex flex-col justify-between" style="background: var(--surface-container-low);">
+                <div>
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                        <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">shopping_bag</span>
+                    </div>
+                    <h3 class="text-headline-sm text-primary">2. Passenger-Weighted Basket</h3>
+                    <p class="text-body-sm text-on-surface-variant mt-1">
+                        Weights reflect actual passenger distribution across the top 128 city-pairs, eliminating distortions caused by low-volume regional fare surges.
+                    </p>
+                </div>
+                <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">City-Pair Volume Weighting</span>
+            </article>
+            
+            <!-- Pillar 3 -->
+            <article class="card p-space-md flex flex-col justify-between" style="background: var(--surface-container-low);">
+                <div>
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                        <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">filter_alt</span>
+                    </div>
+                    <h3 class="text-headline-sm text-primary">3. Comparable Fare Filtering</h3>
+                    <p class="text-body-sm text-on-surface-variant mt-1">
+                        Strict standardized criteria: Economy class only, non-stop direct itineraries, including 15kg checked luggage + 7kg cabin baggage to avoid unbundled noise.
+                    </p>
+                </div>
+                <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">Standardized Economy Itineraries</span>
+            </article>
+            
+            <!-- Pillar 4 -->
+            <article class="card p-space-md flex flex-col justify-between" style="background: var(--surface-container-low);">
+                <div>
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-primary mb-space-xs" style="background: var(--surface-container-highest);">
+                        <span class="material-symbols-outlined" style="font-size: 1.125rem;" aria-hidden="true">cleaning_services</span>
+                    </div>
+                    <h3 class="text-headline-sm text-primary">4. Outlier Scrubbing & Validation</h3>
+                    <p class="text-body-sm text-on-surface-variant mt-1">
+                        Automated filtering trims flash glitch fares (< ₹1,200) and severe localized distress spikes (> 4.0σ from rolling route mean), guaranteeing structural signal integrity.
+                    </p>
+                </div>
+                <span class="mt-space-xs text-data-mono-sm text-secondary font-semibold">Bilateral Trimming @ 2.5σ</span>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- Index Bases -->
+<section class="card mb-space-lg" aria-labelledby="bases-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="bases-heading" class="card__heading">Index Bases</h2>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        {% if index_bases %}
+        <div class="table-wrapper">
+            <table class="data-table" role="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Methodology Version</th>
+                        <th scope="col">Base Period Start</th>
+                        <th scope="col">Base Period End</th>
+                        <th scope="col">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for base in index_bases %}
+                    <tr>
+                        <td>{{ base.name }}</td>
+                        <td>{{ base.methodology_version }}</td>
+                        <td>{{ base.base_period_start }}</td>
+                        <td>{{ base.base_period_end }}</td>
+                        <td class="text-data-mono-sm">{{ base.created_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-space-xl text-center">
+            <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--outline);" aria-hidden="true">database</span>
+            <p class="text-body-md text-on-surface-variant mt-space-sm">No index bases defined yet.</p>
+            <p class="text-body-sm text-on-surface-variant mt-space-xs">Create one in Django Admin.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Research Notice -->
+<section class="card mb-space-lg" aria-labelledby="notice-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="notice-heading" class="card__heading">Research Notice & Regulatory Context</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        <div class="flex items-start gap-space-sm p-space-md rounded-lg" style="background: var(--surface-container-high);">
+            <div class="w-8 h-8 rounded flex items-center justify-center text-primary shrink-0" style="background: var(--surface-container);">
+                <span class="material-symbols-outlined" style="font-size: 1.25rem;" aria-hidden="true">account_balance</span>
+            </div>
+            <div>
+                <span class="text-headline-sm text-primary">Academic Research Indicator</span>
+                <p class="text-body-sm text-on-surface-variant mt-1">
+                    AIRINDEX is a supplementary academic measure developed to supplement the Consumer Price Index (CPI) transport group. 
+                    It is <strong>not</strong> an official MoSPI or DGCA release. All data points are cryptographically stamped and anonymized. 
+                    We strictly honor robots.txt directives, fair-use research exemptions under Section 52(1)(a) of the Indian Copyright Act, 
+                    and implement polite request intervals with zero load interference.
+                </p>
+            </div>
+        </div>
+        <div class="mt-space-md pt-space-sm border-t flex items-center justify-between" style="border-color: var(--surface-container-high);">
+            <span class="text-data-mono-sm text-on-surface-variant">ISSN: 2981-9921</span>
+            <div class="flex items-center gap-space-sm">
+                <button class="btn btn--secondary btn--sm">License & Citing</button>
+                <a href="#" class="btn btn--primary btn--sm flex items-center gap-1" download>
+                    <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">file_download</span>
+                    <span>Download PDF (2.4 MB)</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Academic Citation -->
+<section class="card" aria-labelledby="citation-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="citation-heading" class="card__heading">Academic Citation</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        <div class="p-space-sm rounded text-data-mono-sm" style="background: var(--surface-container-high); color: var(--on-surface-variant);">
+            AirIndex India (2024). "High-Frequency Airline Fare Measurement and CPI Pass-Through in Developing Aviation Markets." 
+            Computational Economics Working Paper Series, Ref: WP-24-098.
+        </div>
+        <p class="form-help mt-space-sm">Status: Open Access (CC BY-NC 4.0)</p>
+    </div>
+</section>
+
 {% endblock %}

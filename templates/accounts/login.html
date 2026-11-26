@@ -1,66 +1,71 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>Log in to AIRINDEX INDIA</h1>
-    <p class="subtitle">Sign in to access your dashboard and protected features.</p>
-</div>
-
-<div class="auth-card">
-    {% if messages %}
-    <div class="messages">
-        {% for message in messages %}
-        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <form method="POST" action="{% url 'accounts:login' %}" novalidate>
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{% if request.GET.next %}{{ request.GET.next }}{% else %}/{% endif %}">
-        <div class="form-field{% if form.username.errors %} has-error{% endif %}">
-            <label for="{{ form.username.id_for_label }}">Username <span class="required">*</span></label>
-            {{ form.username }}
-            {% for error in form.username.errors %}
-                <p class="help error">{{ error }}</p>
-            {% endfor %}
-        </div>
-        <div class="form-field{% if form.password.errors %} has-error{% endif %}">
-            <label for="{{ form.password.id_for_label }}">Password <span class="required">*</span></label>
-            {{ form.password }}
-            {% for error in form.password.errors %}
-                <p class="help error">{{ error }}</p>
-            {% endfor %}
-        </div>
-        <div class="form-actions">
-            <button type="submit" class="btn">Log in</button>
-        </div>
-    </form>
-
-    <p class="auth-footer">
-        Don't have an account? <a href="{% url 'accounts:register' %}">Register</a>
-    </p>
-</div>
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">login</span>
+<span>Sign In</span>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.auth-card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-width: 400px; }
-.form-field { display: flex; flex-direction: column; margin-bottom: 1rem; }
-.form-field.has-error { margin-bottom: 1rem; }
-.form-field label { font-weight: 500; margin-bottom: 0.25rem; font-size: 0.9rem; }
-.required { color: #dc2626; }
-.form-field input { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; font-family: inherit; }
-.form-field input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
-.help { font-size: 0.78rem; color: #64748b; margin-top: 0.25rem; }
-.help.error { color: #dc2626; }
-.form-actions { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
-.auth-footer { margin-top: 1rem; text-align: center; color: #64748b; font-size: 0.9rem; }
-.has-error input { border-color: #dc2626; }
-</style>
+{% block page_title %}
+<h1 class="topbar__title">Sign In to AIRINDEX INDIA</h1>
+<p class="topbar__subtitle">Access your dashboard and protected features</p>
+{% endblock %}
+
+{% block content %}
+<section class="card max-w-md mx-auto" aria-labelledby="login-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="login-heading" class="card__heading">Welcome Back</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        {% if messages %}
+        <div class="mb-space-md" role="status" aria-live="polite">
+            {% for message in messages %}
+            <div class="p-space-md rounded-lg mb-2 {% if message.tags == 'success' %}bg-tertiary-fixed text-on-tertiary-fixed{% elif message.tags == 'error' %}bg-error-container text-on-error-container{% else %}bg-warning-container text-on-warning-container{% endif %}" role="alert">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'accounts:login' %}" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% if request.GET.next %}{{ request.GET.next }}{% else %}/{% endif %}">
+
+            <div class="form-group mb-space-md">
+                <label for="{{ form.username.id_for_label }}" class="form-label">Username <span class="text-error" aria-hidden="true">*</span></label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                {% for error in form.username.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="form-group mb-space-md">
+                <label for="{{ form.password.id_for_label }}" class="form-label">Password <span class="text-error" aria-hidden="true">*</span></label>
+                {{ form.password }}
+                {% if form.password.errors %}
+                {% for error in form.password.errors %}
+                <p class="form-help form-help--error">{{ error }}</p>
+                {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="card__footer">
+                <button type="submit" class="btn btn--primary w-full sm:w-auto">
+                    <span class="material-symbols-outlined" aria-hidden="true">login</span>
+                    <span>Sign In</span>
+                </button>
+            </div>
+        </form>
+
+        <p class="text-center text-body-sm text-on-surface-variant mt-space-md">
+            Don't have an account? <a href="{% url 'accounts:register' %}" class="text-secondary font-medium">Create one</a>
+        </p>
+    </div>
+</section>
 {% endblock %}

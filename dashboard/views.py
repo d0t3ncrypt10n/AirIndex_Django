@@ -28,6 +28,10 @@ def dashboard_view(request):
     latest_run = ScrapeRun.objects.order_by('-started_at').first()
     latest_index = AirfareIndex.objects.order_by('-index_date').first()
 
+    # Historical records for the index table
+    historical_records = AirfareIndex.objects.select_related('index_base').order_by('-index_date')[:13]
+    total_records = AirfareIndex.objects.count()
+
     context = {
         'page_title': 'AIRINDEX INDIA — Airfare Intelligence Dashboard',
         'kpis': {
@@ -66,6 +70,8 @@ def dashboard_view(request):
             .select_related('origin', 'destination')
             .order_by('origin__iata_code', 'destination__iata_code')
         ),
+        'historical_records': historical_records,
+        'total_records': total_records,
     }
     return render(request, 'dashboard/index.html', context)
 

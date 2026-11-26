@@ -3,44 +3,229 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="shell-type" content="web_dashboard">
     <title>{% block title %}AIRINDEX INDIA{% endblock %}</title>
     {% load static %}
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+    
+    <!-- Design System CSS -->
+    <link rel="stylesheet" href="{% static 'css/design-system.css' %}">
+    
+    <!-- Legacy CSS (for backward compatibility during transition) -->
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    
     {% block extra_css %}{% endblock %}
+    
+    <!-- Base styles for immediate render -->
+    <style>
+      @layer base {
+        html, body { margin: 0; padding: 0; }
+        body { overscroll-behavior: none; }
+        main > :first-child { margin-top: 0 !important; }
+        main > :last-child { margin-bottom: 0 !important; }
+      }
+      ::-webkit-scrollbar { display: none; }
+    </style>
 </head>
-<body>
-    <header>
-        {% include 'includes/navbar.html' %}
+<body class="bg-surface font-body-md text-on-surface antialiased">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
+        <div class="sidebar__brand">
+            <div class="sidebar__brand-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">explore</span>
+            </div>
+            <div class="sidebar__brand-text">
+                <span class="sidebar__brand-title">AIRINDEX INDIA</span>
+                <span class="sidebar__brand-subtitle">Indian Airfare Intelligence</span>
+            </div>
+        </div>
+        
+        <nav class="sidebar__nav" aria-label="Primary">
+            <ul class="sidebar__nav-list">
+                <li>
+                    <a href="{% url 'dashboard:index' %}" class="sidebar__nav-item {% if request.resolver_match.url_name == 'dashboard:index' %}sidebar__nav-item--active{% endif %}" data-path="overview">
+                        <span class="material-symbols-outlined sidebar__nav-icon" aria-hidden="true">analytics</span>
+                        <span>Overview</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'analytics:index' %}" class="sidebar__nav-item {% if 'analytics' in request.resolver_match.namespace %}sidebar__nav-item--active{% endif %}" data-path="airfare-index">
+                        <span class="material-symbols-outlined sidebar__nav-icon" aria-hidden="true">trending_up</span>
+                        <span>Airfare Index</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'fares:fare-history' %}" class="sidebar__nav-item {% if request.resolver_match.url_name == 'fares:fare-history' %}sidebar__nav-item--active{% endif %}" data-path="route-analysis">
+                        <span class="material-symbols-outlined sidebar__nav-icon" aria-hidden="true">alt_route</span>
+                        <span>Route Analysis</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'airports:route-list' %}" class="sidebar__nav-item {% if 'airports' in request.resolver_match.namespace %}sidebar__nav-item--active{% endif %}" data-path="routes">
+                        <span class="material-symbols-outlined sidebar__nav-icon" aria-hidden="true">map</span>
+                        <span>Routes</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'fares:csv-import' %}" class="sidebar__nav-item {% if request.resolver_match.url_name == 'fares:csv-import' %}sidebar__nav-item--active{% endif %}" data-path="collection">
+                        <span class="material-symbols-outlined sidebar__nav-icon" aria-hidden="true">cloud_upload</span>
+                        <span>Data Collection</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'analytics:airline-comparison' %}" class="sidebar__nav-item {% if request.resolver_match.url_name == 'airline-comparison' %}sidebar__nav-item--active{% endif %}" data-path="airline-comparison">
+                        <span class="material-symbols-outlined sidebar__nav-icon" aria-hidden="true">compare_arrows</span>
+                        <span>Airline Comparison</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        
+        <div class="sidebar__footer">
+            {% if user.is_authenticated %}
+            <div class="sidebar__footer-item">
+                <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                <span>{{ user.username }}</span>
+            </div>
+            <div class="sidebar__footer-item">
+                <form method="POST" action="{% url 'accounts:logout' %}" style="width: 100%;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--tertiary w-full justify-start" style="padding: var(--space-xs) var(--space-sm);">
+                        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+            {% else %}
+            <a href="{% url 'accounts:login' %}" class="sidebar__footer-item">
+                <span class="material-symbols-outlined" aria-hidden="true">login</span>
+                <span>Sign In</span>
+            </a>
+            <a href="{% url 'accounts:register' %}" class="sidebar__footer-item">
+                <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+                <span>Register</span>
+            </a>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- Mobile sidebar overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+    <!-- Top Bar -->
+    <header class="topbar" role="banner">
+        <div class="flex items-center gap-space-sm">
+            <button class="mobile-sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
+                <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+            </button>
+            <nav class="topbar__breadcrumbs" aria-label="Breadcrumb">
+                {% block breadcrumbs %}
+                <span class="material-symbols-outlined" aria-hidden="true">home</span>
+                <span>Dashboard</span>
+                {% endblock %}
+            </nav>
+        </div>
+        
+        <div class="flex flex-col items-start flex-1 min-w-0">
+            {% block page_title %}
+            <h1 class="topbar__title">AIRINDEX INDIA</h1>
+            <p class="topbar__subtitle">Indian Airfare Intelligence Platform</p>
+            {% endblock %}
+        </div>
+        
+        <div class="topbar__actions">
+            {% block topbar_actions %}
+            {% if user.is_authenticated %}
+            <a href="{% url 'accounts:profile' %}" class="btn btn--icon" aria-label="Profile">
+                <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+            </a>
+            {% endif %}
+            {% endblock %}
+        </div>
     </header>
 
-    <div class="layout">
-        {% block sidebar %}
-            <aside class="sidebar-placeholder">
-                {% include 'includes/sidebar.html' %}
-            </aside>
-        {% endblock sidebar %}
-
-        <main class="main-content">
+    <!-- Main Content -->
+    <main class="main-content" role="main" id="mainContent">
+        <div class="main-content__inner">
             {% if messages %}
-            <div class="messages">
+            <div class="messages" role="status" aria-live="polite">
                 {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                <div class="alert alert-{{ message.tags }}" role="alert">
+                    {{ message }}
+                </div>
                 {% endfor %}
             </div>
             {% endif %}
-
+            
             {% block content %}{% endblock %}
-        </main>
-    </div>
+        </div>
+    </main>
 
-    {% include 'includes/footer.html' %}
+    <!-- Footer -->
+    <footer class="border-t" style="margin-left: 18rem; padding: var(--space-lg) var(--margin); background: var(--surface-container-lowest);">
+        <p style="font-size: var(--text-body-sm); color: var(--on-surface-variant); text-align: center;">
+            &copy; 2026 AIRINDEX INDIA — INT253 Academic Project
+        </p>
+        <p style="font-size: var(--text-body-sm); color: var(--on-surface-variant); text-align: center; margin-top: var(--space-xs);">
+            <small>Supplementary airfare index for academic purposes only. Not official CPI.</small>
+        </p>
+    </footer>
 
+    <!-- Scripts -->
     <script src="{% static 'js/main.js' %}"></script>
     <script src="{% static 'js/dashboard.js' %}"></script>
     <script src="{% static 'js/charts.js' %}"></script>
     <script src="{% static 'js/filters.js' %}"></script>
-    <script>document.addEventListener('DOMContentLoaded', function() { window.AIRINDEX.initDashboard(); });</script>
+    
+    <!-- Sidebar toggle functionality -->
+    <script>
+    (function() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const toggle = document.getElementById('sidebarToggle');
+        
+        if (toggle && sidebar && overlay) {
+            toggle.addEventListener('click', function() {
+                const isOpen = sidebar.classList.toggle('sidebar--open');
+                overlay.classList.toggle('sidebar-overlay--visible', isOpen);
+                toggle.setAttribute('aria-expanded', isOpen);
+                toggle.querySelector('.material-symbols-outlined').textContent = isOpen ? 'close' : 'menu';
+            });
+            
+            overlay.addEventListener('click', function() {
+                sidebar.classList.remove('sidebar--open');
+                overlay.classList.remove('sidebar-overlay--visible');
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.querySelector('.material-symbols-outlined').textContent = 'menu';
+            });
+            
+            // Close on escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && sidebar.classList.contains('sidebar--open')) {
+                    sidebar.classList.remove('sidebar--open');
+                    overlay.classList.remove('sidebar-overlay--visible');
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.querySelector('.material-symbols-outlined').textContent = 'menu';
+                }
+            });
+        }
+        
+        // Initialize dashboard if function exists
+        if (typeof window.AIRINDEX !== 'undefined' && typeof window.AIRINDEX.initDashboard === 'function') {
+            document.addEventListener('DOMContentLoaded', function() {
+                window.AIRINDEX.initDashboard();
+            });
+        }
+    })();
+    </script>
+    
     {% block extra_js %}{% endblock %}
 </body>
 </html>

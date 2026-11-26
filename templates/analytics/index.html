@@ -2,82 +2,131 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">Route-wise and aggregate airfare price indices for Indian domestic routes.</p>
-</div>
-
-{% if latest_index %}
-<div class="kpi-card" style="display:inline-block; margin-right:1rem;">
-    <h3>Current AIRINDEX</h3>
-    <p class="kpi-value">{{ latest_index.index_value }}</p>
-    <p class="kpi-change {% if latest_index.percentage_change >= 0 %}up{% else %}down{% endif %}">
-        {% if latest_index.percentage_change is not None %}
-            {% if latest_index.percentage_change >= 0 %}+{% endif %}{{ latest_index.percentage_change }}% vs previous
-        {% else %}—{% endif %}
-    </p>
-    <small>{{ latest_index.index_date }} · {{ latest_index.routes_included }} routes · {{ latest_index.total_observations }} observations</small>
-</div>
-{% else %}
-<div class="empty">
-    <p>No index values calculated yet. Index calculation begins in Phase 9.</p>
-</div>
-{% endif %}
-
-<h2 style="margin-top:2rem;">Latest Route Indices</h2>
-{% if latest_route_indices %}
-<table>
-    <thead>
-        <tr>
-            <th>Route</th>
-            <th>Index Value</th>
-            <th>Avg Fare</th>
-            <th>Observations</th>
-            <th>Date</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for ri in latest_route_indices %}
-        <tr>
-            <td>{{ ri.route.origin.iata_code }} → {{ ri.route.destination.iata_code }}</td>
-            <td>{{ ri.index_value }}</td>
-            <td>{% if ri.avg_fare %}₹{{ ri.avg_fare }}{% else %}—{% endif %}</td>
-            <td>{{ ri.observation_count }}</td>
-            <td>{{ ri.index_date }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">No route indices calculated yet.</div>
-{% endif %}
-
-<div class="api-hint" style="margin-top:2rem;">
-    <h3>JSON API endpoints</h3>
-    <ul>
-        <li><code>/analytics/api/index/</code> — aggregate index values</li>
-        <li><code>/analytics/api/routes/</code> — latest route indices</li>
-        <li><code>/analytics/api/trends/?route=1</code> — historical trend for a route</li>
-    </ul>
-    <p class="help">Consumed by the dashboard charts in Phase 10.</p>
-</div>
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">analytics</span>
+<span>Airfare Index</span>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-.kpi-card { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
-.kpi-value { font-size: 2rem; font-weight: 700; color: #1e293b; }
-.kpi-change { font-size: 0.9rem; font-weight: 600; margin-top: 0.25rem; }
-.kpi-change.up { color: #065f46; }
-.kpi-change.down { color: #dc2626; }
-.empty { text-align: center; padding: 2rem; color: #64748b; }
-.api-hint { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-.api-hint h3 { margin-top: 0; font-size: 1.1rem; color: #1e293b; }
-.api-hint ul { margin: 0.5rem 0 0.5rem 1.25rem; color: #475569; }
-.api-hint code { color: #2563eb; background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.9rem; }
-</style>
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Route-wise and aggregate airfare price indices for Indian domestic routes</p>
+{% endblock %}
+
+{% block content %}
+<!-- Current AIRINDEX KPI -->
+<section class="card mb-space-lg" aria-labelledby="current-index-heading">
+    <div class="card__body p-space-lg">
+        {% if latest_index %}
+        <div class="flex flex-wrap items-center justify-between gap-space-md">
+            <div class="flex flex-col">
+                <div class="flex items-center gap-space-sm">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background: var(--secondary);" aria-hidden="true"></span>
+                    <span class="text-headline-sm text-primary" style="text-transform: uppercase;">Current AIRINDEX</span>
+                </div>
+                <p class="text-body-md text-on-surface-variant mt-1">Aggregate index value across all monitored routes</p>
+            </div>
+            <div class="text-right">
+                <div class="text-metric-display text-secondary">{{ latest_index.index_value }}</div>
+                <div class="mt-space-xs flex items-center justify-end gap-space-xs">
+                    {% if latest_index.percentage_change is not None %}
+                    <span class="badge {% if latest_index.percentage_change >= 0 %}badge--success{% else %}badge--error{% endif %}">
+                        {% if latest_index.percentage_change >= 0 %}+{% endif %}{{ latest_index.percentage_change }}% vs previous
+                    </span>
+                    {% else %}
+                    <span class="badge badge--neutral">—</span>
+                    {% endif %}
+                </div>
+                <p class="text-body-sm text-on-surface-variant mt-1">
+                    {{ latest_index.index_date }} · {{ latest_index.routes_included }} routes · {{ latest_index.total_observations }} observations
+                </p>
+            </div>
+        </div>
+        {% else %}
+        <div class="p-space-xl text-center">
+            <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--outline);" aria-hidden="true">analytics</span>
+            <p class="text-body-md text-on-surface-variant mt-space-sm">No index values calculated yet.</p>
+            <p class="text-body-sm text-on-surface-variant mt-space-xs">Index calculation begins in Phase 9.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Latest Route Indices -->
+<section class="card" aria-labelledby="route-indices-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="route-indices-heading" class="card__heading">Latest Route Indices</h2>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        {% if latest_route_indices %}
+        <div class="table-wrapper">
+            <table class="data-table" role="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Route</th>
+                        <th scope="col" class="td--numeric">Index Value</th>
+                        <th scope="col" class="td--numeric">Avg Fare</th>
+                        <th scope="col" class="td--numeric">Observations</th>
+                        <th scope="col">Date</th>
+                        <th scope="col" class="td--center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ri in latest_route_indices %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'airports:route-detail' ri.route.pk %}" class="text-primary font-semibold hover:underline">
+                                {{ ri.route.origin.iata_code }} → {{ ri.route.destination.iata_code }}
+                            </a>
+                        </td>
+                        <td class="td--numeric text-data-mono-lg font-semibold {% if ri.index_value >= 100 %}text-secondary{% else %}text-primary{% endif %}">{{ ri.index_value }}</td>
+                        <td class="td--numeric text-primary">{% if ri.avg_fare %}₹{{ ri.avg_fare }}{% else %}—{% endif %}</td>
+                        <td class="td--numeric text-data-mono-sm">{{ ri.observation_count }}</td>
+                        <td class="td--numeric text-data-mono-sm">{{ ri.index_date }}</td>
+                        <td class="td--center">
+                            <a href="{% url 'airports:route-detail' ri.route.pk %}" class="btn btn--tertiary btn--sm">
+                                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">analytics</span>
+                                <span>Analyze</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-space-xl text-center">
+            <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--outline);" aria-hidden="true">trending_up</span>
+            <p class="text-body-md text-on-surface-variant mt-space-sm">No route indices calculated yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- JSON API Endpoints -->
+<section class="card mt-space-lg" aria-labelledby="api-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="api-heading" class="card__heading">JSON API Endpoints</h2>
+        </div>
+    </header>
+    <div class="card__body">
+        <ul class="space-y-2" style="list-style: none;">
+            <li class="flex items-center gap-space-md p-space-sm rounded-lg" style="background: var(--surface-container-low);">
+                <code class="text-data-mono-sm text-secondary flex-1 min-w-[200px]">/analytics/api/index/</code>
+                <span class="text-body-sm text-on-surface-variant">— aggregate index values</span>
+            </li>
+            <li class="flex items-center gap-space-md p-space-sm rounded-lg" style="background: var(--surface-container-low);">
+                <code class="text-data-mono-sm text-secondary flex-1 min-w-[200px]">/analytics/api/routes/</code>
+                <span class="text-body-sm text-on-surface-variant">— latest route indices</span>
+            </li>
+            <li class="flex items-center gap-space-md p-space-sm rounded-lg" style="background: var(--surface-container-low);">
+                <code class="text-data-mono-sm text-secondary flex-1 min-w-[200px]">/analytics/api/trends/?route=1</code>
+                <span class="text-body-sm text-on-surface-variant">— historical trend for a route</span>
+            </li>
+        </ul>
+        <p class="form-help mt-space-md">Consumed by the dashboard charts in Phase 10.</p>
+    </div>
+</section>
 {% endblock %}

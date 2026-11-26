@@ -2,48 +2,68 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1>{{ page_title }}</h1>
-    <p class="subtitle">Compare average fares across airlines operating on monitored routes.</p>
-</div>
-
-{% if airline_stats %}
-<table>
-    <thead>
-        <tr>
-            <th>Airline</th>
-            <th>Observations</th>
-            <th>Average Fare</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for stat in airline_stats %}
-        <tr>
-            <td>{{ stat.airline }}</td>
-            <td>{{ stat.obs_count }}</td>
-            <td>₹{{ stat.avg_fare|floatformat:2 }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">
-    <p>No fare observations collected yet. Data collection begins in Phase 8.</p>
-</div>
-{% endif %}
-
+{% block breadcrumbs %}
+<span class="material-symbols-outlined" aria-hidden="true">compare_arrows</span>
+<span>Airline Comparison</span>
 {% endblock %}
 
-{% block extra_css %}
-<style>
-.page-header { margin-bottom: 1.5rem; }
-.page-header h1 { font-size: 1.5rem; color: #1e293b; margin-bottom: 0.25rem; }
-.subtitle { color: #64748b; font-size: 0.95rem; }
-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-thead { background-color: #f8fafc; }
-th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
-th { font-weight: 600; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
-.empty { text-align: center; padding: 2rem; color: #64748b; }
-</style>
+{% block page_title %}
+<h1 class="topbar__title">{{ page_title }}</h1>
+<p class="topbar__subtitle">Compare average fares across airlines operating on monitored routes</p>
+{% endblock %}
+
+{% block content %}
+<!-- Airline Comparison Table -->
+<section class="card" aria-labelledby="airline-comparison-heading">
+    <header class="card__header">
+        <div class="card__title-row">
+            <h2 id="airline-comparison-heading" class="card__heading">Airline Comparison</h2>
+        </div>
+        <div class="card__actions">
+            <span class="text-data-mono-sm text-on-surface-variant">{{ airline_stats|length }} airlines compared</span>
+        </div>
+    </header>
+    <div class="card__body p-0">
+        {% if airline_stats %}
+        <div class="table-wrapper">
+            <table class="data-table" role="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Airline</th>
+                        <th scope="col" class="td--center">Observations</th>
+                        <th scope="col" class="td--numeric">Average Fare</th>
+                        <th scope="col" class="td--center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in airline_stats %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-space-sm">
+                                <span class="w-7 h-7 rounded flex items-center justify-center text-headline-sm text-body-sm" style="font-size: 0.875rem; {% if stat.airline == 'IndiGo' %}background: rgba(var(--secondary), 0.1); color: var(--secondary);{% elif stat.airline == 'Air India' %}background: rgba(var(--error), 0.1); color: var(--error);{% elif stat.airline == 'Akasa Air' %}background: rgba(var(--secondary-container), 0.2); color: var(--secondary-container);{% elif stat.airline == 'Vistara' %}background: rgba(var(--primary), 0.1); color: var(--primary);{% elif stat.airline == 'SpiceJet' %}background: rgba(var(--error), 0.1); color: var(--error);{% endif %}">{{ stat.airline|slice:":2" }}</span>
+                                <span class="text-headline-sm text-primary">{{ stat.airline }}</span>
+                            </div>
+                        </td>
+                        <td class="td--center text-data-mono-sm">{{ stat.obs_count }}</td>
+                        <td class="td--numeric text-primary">₹{{ stat.avg_fare|floatformat:2 }}</td>
+                        <td class="td--center">
+                            <a href="{% url 'fares:fare-history' %}?airline={{ stat.airline }}" class="btn btn--tertiary btn--sm">
+                                <span class="material-symbols-outlined" style="font-size: 1rem;" aria-hidden="true">filter_list</span>
+                                <span>View Fares</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-space-xl text-center">
+            <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--outline);" aria-hidden="true">compare_arrows</span>
+            <p class="text-body-md text-on-surface-variant mt-space-sm">No fare observations collected yet.</p>
+            <p class="text-body-sm text-on-surface-variant mt-space-xs">Data collection begins in Phase 8.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
 {% endblock %}
