@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>Airfare Intelligence Dashboard</h1>
+    <p>Welcome to AIRINDEX INDIA — a real-time airfare price index for Indian domestic routes.</p>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <h3>Current Index</h3>
+            <p class="kpi-value">—</p>
+            <small>Will be populated in Phase 9</small>
+        </div>
+        <div class="kpi-card">
+            <h3>Monitored Routes</h3>
+            <p class="kpi-value">—</p>
+            <small>Will be populated in Phase 3</small>
+        </div>
+        <div class="kpi-card">
+            <h3>Total Observations</h3>
+            <p class="kpi-value">—</p>
+            <small>Will be populated in Phase 8</small>
+        </div>
+        <div class="kpi-card">
+            <h3>Last Collection</h3>
+            <p class="kpi-value">—</p>
+            <small>Will be populated in Phase 8</small>
+        </div>
+    </div>
+
+    <div class="project-info">
+        <h2>About This Project</h2>
+        <p>AIRINDEX INDIA collects airfare observations for selected Indian domestic routes,
+           validates and normalizes data, calculates route-wise and overall airfare price
+           indices, and presents historical trends through this dashboard.</p>
+        <p><strong>Note:</strong> This index is a supplementary academic measure for
+           INT253 coursework. It does not calculate or replace the official CPI.</p>
+    </div>
+</div>
+{% endblock %}
