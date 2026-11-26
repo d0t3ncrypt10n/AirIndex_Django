@@ -10,7 +10,9 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-    {% include 'includes/navbar.html' %}
+    <header>
+        {% include 'includes/navbar.html' %}
+    </header>
 
     <div class="layout">
         {% block sidebar %}
@@ -38,7 +40,7 @@
     <script src="{% static 'js/dashboard.js' %}"></script>
     <script src="{% static 'js/charts.js' %}"></script>
     <script src="{% static 'js/filters.js' %}"></script>
-    <script>document.addEventListener('DOMContentLoaded', function() { if (window.AIRINDEX && window.AIRINDEX.initDashboard) { window.AIRINDEX.initDashboard(); } });</script>
+    <script>document.addEventListener('DOMContentLoaded', function() { window.AIRINDEX.initDashboard(); });</script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

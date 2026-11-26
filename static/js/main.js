@@ -1,6 +1,6 @@
 /**
  * AIRINDEX INDIA — Main JavaScript
- * Common utilities, fetch wrapper, and responsive navbar controller.
+ * Common utilities and fetch wrapper.
  * Course: INT253 — Web Development in Python Using Django
  *
  * Uses Vanilla JavaScript only. No jQuery, React, Vue, or Angular.
@@ -50,64 +50,5 @@ function getCSRFToken() {
     return '';
 }
 
-/**
- * Responsive site navigation controller.
- * Collapses into a native popover menu only when the inline row no longer fits.
- */
-function initNavbar() {
-    const header = document.getElementById('site-header');
-    const menu = document.getElementById('site-menu');
-    if (!header || !menu) return;
-
-    // Load popover polyfill only when native Popover API is unsupported
-    if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-        import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
-    }
-
-    const inner = header.querySelector('.header-inner');
-    if (!inner) return;
-
-    let lastWidth = header.clientWidth;
-
-    function updateNavLayout() {
-        const wasOpen = menu.matches(':popover-open') || menu.classList.contains(':popover-open');
-        header.classList.add('is-measuring', 'is-wide');
-        menu.removeAttribute('popover');
-
-        const fits = inner.scrollWidth <= inner.clientWidth;
-
-        if (fits) {
-            header.classList.add('is-wide');
-            menu.removeAttribute('popover');
-        } else {
-            header.classList.remove('is-wide');
-            menu.setAttribute('popover', 'auto');
-            if (wasOpen && typeof menu.showPopover === 'function') {
-                try { menu.showPopover(); } catch (_) {}
-            }
-        }
-
-        requestAnimationFrame(() => {
-            header.classList.remove('is-measuring');
-        });
-    }
-
-    updateNavLayout();
-
-    if (typeof ResizeObserver === 'function') {
-        const observer = new ResizeObserver(() => {
-            const currentWidth = header.clientWidth;
-            const isWide = header.classList.contains('is-wide');
-            if (isWide || currentWidth > lastWidth) {
-                updateNavLayout();
-            }
-            lastWidth = currentWidth;
-        });
-        observer.observe(header);
-        observer.observe(menu);
-    } else {
-        window.addEventListener('resize', updateNavLayout);
-    }
-}
-
-document.addEventListener('DOMContentLoaded', initNavbar);
+// Log that JS loaded (useful for debugging)
+console.log('AIRINDEX INDIA — main.js loaded');
